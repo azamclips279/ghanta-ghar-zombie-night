@@ -176,6 +176,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
 #adShield small{font-family:var(--body);font-weight:500;font-size:13px;color:var(--dim)}
 .card.wide{max-width:640px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.grid h3{grid-column:1/-1;margin:8px 0 0;font-size:15px;color:var(--lamp);text-align:left}
 .tile{padding:8px 6px;background:#22264a;border:2px solid rgba(247,238,219,.18);border-radius:8px;line-height:1.3;min-width:0}
 .tile strong{display:block;font-size:13px}
 .tile em{display:block;font-style:normal;font-size:11px;color:var(--dim)}
@@ -276,7 +277,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>FSD City</h1>
       <div class="urdu">Faisalabad</div>
       <p class="tag">Open city missions in Faisalabad</p>
-      <p class="intro">UPDATE v7 — FSD City! A full open city like GTA Vice City: real day and night by the clock, traffic on proper roads, solid crashes, people everywhere and no zone limit. Do taxi, delivery, race and police-escape missions, earn rupees, hit ramps — but do not hit people or cars, police will chase you!</p>
+      <p class="intro">UPDATE v8 — FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
@@ -286,6 +287,10 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <div class="pair">
         <button class="btn" id="missionsBtn" type="button">Missions</button>
         <button class="btn" id="startBtn" type="button">Free Roam</button>
+      </div>
+      <div class="pair">
+        <button class="btn alt" id="shareBtn" type="button">Share game</button>
+        <button class="btn alt" id="photoBtn" type="button">Save photo</button>
       </div>
       <div class="pair">
         <button class="btn alt" id="shopBtn" type="button">Shop</button>
@@ -371,6 +376,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
         <div><b id="sBest"></b><span id="sBestLabel">Best</span></div>
       </div>
       <button class="btn" id="againBtn" type="button">Play again</button>
+      <button class="btn alt" id="shareScoreBtn" type="button">Share my score</button>
       <button class="btn alt" id="menuBtn" type="button">Title screen</button>
     </div>
   </div>
@@ -582,6 +588,39 @@ const BAZAARS = [['Rail', 'Rail Bazaar'], ['Katchery', 'Katchery Bazaar'], ['Chi
   .map(([name, urdu], i) => { const a = -i * Math.PI / 4; return { name, urdu, a, cx: Math.cos(a), cz: Math.sin(a) }; });
 
 const OBSTACLES = []; // parked rickshaws, carts and posts
+/* UPDATE v8: every core shop/house is a SOLID oriented box. Cars and people
+   slide along walls and can never pass through a building. Spatial grid so
+   checking nearby walls stays cheap. */
+const WALLS = [], WALL_GRID = new Map(), WALL_CELL = 16;
+function addWall(x, z, yaw, w, d) {
+  const wall = { x, z, yaw, hw: w / 2, hd: d / 2, c: Math.cos(yaw), s: Math.sin(yaw) };
+  WALLS.push(wall);
+  const R = Math.hypot(wall.hw, wall.hd) + 2;
+  for (let i = Math.floor((x - R) / WALL_CELL); i <= Math.floor((x + R) / WALL_CELL); i++)
+    for (let j = Math.floor((z - R) / WALL_CELL); j <= Math.floor((z + R) / WALL_CELL); j++) {
+      const k = i + ',' + j;
+      if (!WALL_GRID.has(k)) WALL_GRID.set(k, []);
+      WALL_GRID.get(k).push(wall);
+    }
+}
+// correction vector pushing a point (with radius) out of any wall, or null
+function wallPush(x, z, rad) {
+  const list = WALL_GRID.get(Math.floor(x / WALL_CELL) + ',' + Math.floor(z / WALL_CELL));
+  if (!list) return null;
+  let best = null;
+  for (const w of list) {
+    const dx = x - w.x, dz = z - w.z;
+    if (dx * dx + dz * dz > 400) continue;
+    const lx = dx * w.c + dz * w.s, lz = -dx * w.s + dz * w.c;
+    const px = w.hw + rad - Math.abs(lx), pz = w.hd + rad - Math.abs(lz);
+    if (px <= 0 || pz <= 0) continue;
+    let cx, cz;
+    if (px < pz) { const q = Math.sign(lx || 1) * px; cx = q * w.c; cz = q * w.s; }
+    else { const q = Math.sign(lz || 1) * pz; cx = -q * w.s; cz = q * w.c; }
+    if (!best || cx * cx + cz * cz > best[0] * best[0] + best[1] * best[1]) best = [cx, cz];
+  }
+  return best;
+}
 /* UPDATE v6: no zone limit. The old bazaar city is the centre; beyond it a
    deterministic grid city generates forever (roads every 56 m, buildings on
    lots). Everywhere is walkable except the tower, props and the solid
@@ -625,6 +664,7 @@ function isWalkable(x, z, rad, props) {
   if (props) for (const o of OBSTACLES) { const dx = x - o.x, dz = z - o.z, m = o.r + rad; if (dx * dx + dz * dz < m * m) return false; }
   if (Math.hypot(x, z) < TOWER_R + Math.max(0, rad)) return false;
   if (inBuilding(x, z, rad)) return false;
+  if (wallPush(x, z, Math.max(0, rad))) return false; // solid core shops/houses
   return true; // anywhere else in the endless city
 }
 // push a body out of the tower / props / buildings, so it slides along walls
@@ -648,6 +688,11 @@ function clampWalk(x, z, rad) {
     if (d2 >= m * m || d2 === 0) continue;
     const d = Math.sqrt(d2);
     near.x = o.x + dx / d * m; near.z = o.z + dz / d * m;
+  }
+  for (let k = 0; k < 3; k++) { // slide out of solid buildings, corner-safe
+    const push = wallPush(near.x, near.z, Math.max(0, rad));
+    if (!push) break;
+    near.x += push[0]; near.z += push[1];
   }
   return near;
 }
@@ -1529,6 +1574,7 @@ function paintGround() {
 }
 
 function shopUnit(x, z, yaw, w, d, h, k) {
+  addWall(x, z, yaw, w, d); // solid shop building
   const [ax, az, bx, bz] = AXES(yaw);
   const at = (lx, y, lz) => [x + ax * lx + bx * lz, y, z + az * lx + bz * lz];
   const flat = batch('white'), wallB = batch('plaster');
@@ -1702,6 +1748,7 @@ function paintCity() { // houses and blocks of greater Faisalabad, between the r
       if (!clear || srand() < .14) continue;
       const h = srand(7, r > 260 ? 26 : r > 150 ? 22 : 15);
       const tint = hex(spick(['#b8a58e', '#a08a76', '#8d9ab0', '#b7945c', '#98a99d', '#c2b096', '#9a7d8c']));
+      addWall(x, z, yaw, w, d); // solid house/block
       block(wallB, x, h / 2, z, w, h, d, yaw, tint, 0, 4.5);
       block(flat, x, h + .18, z, w + .3, .36, d + .3, yaw, hex('#4a3a40'));
       if (srand() < .5) { const t = [x + srand(-2, 2), z + srand(-2, 2)];
@@ -2299,10 +2346,10 @@ function drawVehicle(parts, x, z, yaw, t, y = 0, pitchV = 0) {
   }
 }
 /* ---------- drivable vehicles: cars, bikes and cycles, GTA style ---------- */
-const VEHICLE_TYPES = {
-  car:   { name: 'Car',   accel: 7.8, max: 16.2, boost: 21, rev: 5.4, grip: 1.55, wall: 1.15, runOver: 2.4, dmg: 420 },
-  bike:  { name: 'Bike',  accel: 10.2, max: 18.6, boost: 24, rev: 4.2, grip: 2.1,  wall: .55,  runOver: 3, dmg: 300 },
-  cycle: { name: 'Cycle', accel: 4.2, max: 6.6, boost: 8.4, rev: 2.4, grip: 2.4,  wall: .45,  runOver: 4.2, dmg: 120 }
+const VEHICLE_TYPES = { // normal road speeds: car ~49 km/h, boost ~59 km/h
+  car:   { name: 'Car',   accel: 5.2, max: 13.5, boost: 16.5, rev: 4.5, grip: 1.3, wall: 1.15, runOver: 2.4, dmg: 420 },
+  bike:  { name: 'Bike',  accel: 6.5, max: 15, boost: 18, rev: 3.6, grip: 1.8,  wall: .55,  runOver: 3, dmg: 300 },
+  cycle: { name: 'Cycle', accel: 3.2, max: 5.5, boost: 7, rev: 2, grip: 2.1,  wall: .45,  runOver: 4.2, dmg: 120 }
 };
 const CAR_COLOURS = ['#c22f3d', '#2f6fd1', '#e8e4da', '#f0a531', '#2f9d5b', '#8a56b8', '#22262e', '#19a99a'];
 const vehicles = [];
@@ -2365,7 +2412,7 @@ function updateDriving(dt) {
   const v = P.car, T = VEHICLE_TYPES[v.kind];
   let throttle = drive.gas ? 1 : drive.brake ? -1 : input.y;
   const steer = drive.left ? -1 : drive.right ? 1 : input.x;
-  if (throttle && Math.abs(throttle) < .55) throttle = Math.sign(throttle) * .55; // small stick push still drives
+  if (throttle && Math.abs(throttle) < .35) throttle = Math.sign(throttle) * .35; // small stick push still drives, gently
   const top = input.sprint || touchDevice && throttle > .95 ? T.boost : T.max;
   if (throttle > .05) v.speed += T.accel * throttle * dt * (v.speed < 0 ? 2.2 : 1);
   else if (throttle < -.05) v.speed += (v.speed > .5 ? -T.accel * 1.7 : -T.accel * .55) * -throttle * dt;
@@ -2384,6 +2431,17 @@ function updateDriving(dt) {
   }
   P.x = v.x; P.z = v.z; P.yaw = P.body = P.legs = v.yaw; P.stride = 0; P.phase = v.kind === 'cycle' ? P.phase + v.speed * dt * 1.6 : 0;
   updateRampAir(v, dt);
+  // fun bonuses: drifting and near misses pay rupees
+  G.nearCool = Math.max(0, (G.nearCool || 0) - dt);
+  if (steer && Math.abs(v.speed) > 8 && !v.air) {
+    G.driftT = (G.driftT || 0) + dt;
+    if (G.driftT > 2) { G.driftT = 0; collectCash({ v: 100 }); G.score += 30; popup('DRIFT! +Rs 100'); }
+  } else G.driftT = Math.max(0, (G.driftT || 0) - dt * 2);
+  if (Math.abs(v.speed) > 9 && G.nearCool <= 0) for (const c of traffic) {
+    if (c.flee) continue;
+    const d = Math.hypot(c.x - v.x, c.z - v.z);
+    if (d > 3.1 && d < 4.6) { G.nearCool = 4; collectCash({ v: 50 }); G.score += 20; popup('NEAR MISS! +Rs 50'); break; }
+  }
   if (Math.abs(v.speed) > 6 && Math.random() < dt * 22)
     burst(v.x - Math.cos(v.yaw) * 1.6, .15, v.z - Math.sin(v.yaw) * 1.6, 1, DUST, .8, .35, .7, 0);
 }
@@ -2934,7 +2992,12 @@ function finishNight(won) {
   if (!night) {
     if (won) {
       save.stars[G.mi] = Math.max(save.stars[G.mi] || 0, G.stars);
-      save.fails[G.mi] = 0; save.done = Math.max(save.done, G.mi + 1);
+      save.fails[G.mi] = 0;
+      const M = MISSIONS[G.mi], local = missionLocal(G.mi);
+      if (M.cat === 'Story') save.storyDone = Math.max(save.storyDone || 0, local + 1);
+      else if (M.cat === 'City') save.cityDone = Math.max(save.cityDone || 0, local + 1);
+      refreshDone();
+      if (rankName() !== rank0) G.rankUp = rankName();
     } else save.fails[G.mi] = (save.fails[G.mi] || 0) + 1;
   }
   keepSave();
@@ -3064,7 +3127,7 @@ function addWanted(n, why) {
   }
 }
 function spawnPolice() {
-  const back = P.yaw + Math.PI + rand(-.7, .7), d = rand(38, 52);
+  const back = P.yaw + Math.PI + rand(-.7, .7), d = rand(26, 38);
   let x = P.x + Math.cos(back) * d, z = P.z + Math.sin(back) * d;
   const q = clampWalk(x, z, 1.15); x = q.x; z = q.z;
   police.push({ x, z, yaw: Math.atan2(P.z - z, P.x - x), speed: 0, wall: 1.15, rev: 0, stuck: 0, ramCool: 0 });
@@ -3075,26 +3138,28 @@ function busted() {
   G.wanted = 0; G.bust = 0; police.length = 0;
   if (P.car) { P.car.speed = 0; P.car = null; }
   P.safe = 2.5;
-  banner('BUSTED!', fine ? 'Police fine ' + rs(fine) : 'Police let you go this time');
+  P.x = 0; P.z = 21.5; P.yaw = P.body = P.legs = -Math.PI / 2; P.hp = Math.max(P.hp, P.maxHp * .6); // released at the Ghanta Ghar
+  banner('BUSTED!', (fine ? 'Police fine ' + rs(fine) : 'Police let you go this time') + ' — released at the Ghanta Ghar');
   sfx.lose();
-  if (G.mode === 'mission' && G.ms && MISSIONS[G.mi].type === 'escape' && !G.won) failMission('Busted by the police!');
+  if (G.mode === 'mission' && G.ms && (MISSIONS[G.mi].type === 'escape' || MISSIONS[G.mi].failBusted) && !G.won) failMission('Busted by the police!');
 }
 function updatePolice(dt) {
   G.wantedCool = Math.max(0, (G.wantedCool || 0) - dt);
-  const want = Math.min(G.wanted || 0, touchDevice ? 3 : 4);
+  const want = (G.wanted || 0) ? Math.min((G.wanted || 0) + 1, touchDevice ? 4 : 5) : 0; // enough cars to box you in
   G.policeT -= dt;
   if (police.length < want && G.policeT <= 0) { G.policeT = 1.6; spawnPolice(); }
   while (police.length > want) police.pop();
   let nearest = 1e9;
   for (const c of police) {
     c.ramCool = Math.max(0, c.ramCool - dt);
-    const tx = P.car ? P.x - Math.cos(P.yaw) * 4 : P.x, tz = P.car ? P.z - Math.sin(P.yaw) * 4 : P.z;
+    const lead = P.car ? clamp(P.car.speed, 0, 12) * .45 : 0;
+    const tx = P.x + Math.cos(P.yaw) * lead, tz = P.z + Math.sin(P.yaw) * lead; // aim where you are going
     const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
     nearest = Math.min(nearest, Math.hypot(P.x - c.x, P.z - c.z));
     const diff = wrapA(Math.atan2(dz, dx) - c.yaw);
-    c.yaw = wrapA(c.yaw + clamp(diff, -1.7 * dt, 1.7 * dt));
-    let top = 13.5 + (G.wanted || 1) * 1.5 + (d > 55 ? 7 : d > 30 ? 3 : 0);
-    if (d < 6) top = Math.min(top, Math.abs(P.car ? P.car.speed : 0) + 2.5);
+    c.yaw = wrapA(c.yaw + clamp(diff, -2.3 * dt, 2.3 * dt));
+    let top = 15.5 + (G.wanted || 1) * 1.6 + (d > 55 ? 8 : d > 30 ? 4 : 0); // faster than a normal car: they WILL catch you
+    if (d < 5) top = Math.min(top, Math.abs(P.car ? P.car.speed : 0) + 3.5);
     if (c.rev > 0) { c.rev -= dt; c.speed = lerp(c.speed, -4.5, Math.min(1, dt * 3)); }
     else c.speed = lerp(c.speed, Math.abs(diff) > 2.2 ? 2 : top, Math.min(1, dt * (c.speed < top ? .8 : 2.2)));
     const px = c.x, pz = c.z;
@@ -3112,18 +3177,20 @@ function updatePolice(dt) {
       P.car.speed *= .6;
     }
   }
-  // caught: police close while you are slow or on foot
-  const slow = !P.car || Math.abs(P.car.speed) < 2;
-  if ((G.wanted || 0) > 0 && nearest < 3.6 && slow && P.hp > 0) {
-    G.bust += dt;
-    if (G.bust > .4 && Math.random() < dt * 2) popup('POLICE CATCHING YOU!');
-    if (G.bust >= 2.6) { busted(); return; }
-  } else G.bust = Math.max(0, G.bust - dt * 1.5);
+  // caught: police close and you are slow, boxed in, or on foot -> bust meter fills
+  const pSpeed = P.car ? Math.abs(P.car.speed) : 0;
+  const closingIn = (G.wanted || 0) > 0 && P.hp > 0 && ((nearest < 7.5 && pSpeed < 6) || (nearest < 4.8 && pSpeed < 10) || (!P.car && nearest < 9));
+  if (closingIn) {
+    G.bust += dt * (nearest < 4.8 ? 1.15 : .7);
+    if (G.bust > .25 && Math.random() < dt * 3) popup('POLICE CATCHING YOU! ' + Math.round(clamp(G.bust / 1.7, 0, 1) * 100) + '%');
+    if (P.car && nearest < 5) P.car.speed *= (1 - dt * .9); // police cars squeeze your speed away
+    if (G.bust >= 1.7) { busted(); return; }
+  } else G.bust = Math.max(0, G.bust - dt * 1.2);
   // hide from them and the stars fall away
   if ((G.wanted || 0) > 0) {
     if (nearest > 30) {
       G.calm += dt;
-      if (G.calm > 13) {
+      if (G.calm > 9) {
         G.calm = 0; G.wanted = clampWanted(G.wanted - 1);
         popup(G.wanted ? '★'.repeat(G.wanted) + ' — keep hiding' : 'POLICE LOST YOU!');
         if (!G.wanted) police.length = 0;
@@ -3224,6 +3291,53 @@ function collideVehicles(dt) {
   for (const c of traffic) movers.push(c);
   for (const c of police) { c.kind = 'car'; c.police = true; movers.push(c); }
   const solids = [...vehicles, ...traffic, ...police];
+  // UPDATE v8: vehicle body vs solid buildings (all 4 corners) and solid ramps.
+  // A ramp only lets you up its slope from the low front; sides/back are a wall,
+  // and you clear it only by jumping over the top.
+  for (const v of movers) {
+    if ((v.y || 0) < 2.2) for (let iter = 0; iter < 3; iter++) {
+      const [hl, hw] = vehExt(v), c = Math.cos(v.yaw), sn = Math.sin(v.yaw);
+      let worst = null;
+      for (const [lx, lz] of [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [0, 0]]) {
+        const push = wallPush(v.x + lx * c - lz * sn, v.z + lx * sn + lz * c, .1);
+        if (push && (!worst || push[0] * push[0] + push[1] * push[1] > worst[0] * worst[0] + worst[1] * worst[1])) worst = push;
+      }
+      if (!worst) break;
+      v.x += worst[0]; v.z += worst[1];
+      const pl = Math.hypot(worst[0], worst[1]) || 1, nx = worst[0] / pl, nz = worst[1] / pl;
+      const into = -(Math.cos(v.yaw) * (v.speed || 0) * nx + Math.sin(v.yaw) * (v.speed || 0) * nz);
+      if (into > 1) {
+        if (P.car === v && into > 3.5) crashFx(v.x, v.z, into > 7);
+        v.speed *= clamp(1 - into / 11, .2, .92); // wall kills the speed into it, sliding keeps the rest
+      }
+    }
+    for (const r of ramps) {
+      const dx = v.x - r.x, dz = v.z - r.z;
+      if (dx * dx + dz * dz > 64) continue;
+      const c = Math.cos(r.yaw), sn = Math.sin(r.yaw);
+      const along = dx * c + dz * sn, perp = -dx * sn + dz * c;
+      const [hl, hw] = vehExt(v);
+      if (Math.abs(along) > 3.6 + hl * .6 || Math.abs(perp) > 2.3 + hw * .6) continue;
+      const align = Math.cos(v.yaw) * c + Math.sin(v.yaw) * sn;
+      const onSlope = align > .55 && along < 3.4 && (v.y || 0) >= rampHeight(along) - .45;
+      if (onSlope || (v.y || 0) > 2.05) continue; // climbing the slope, or jumping clear over the top
+      // solid wedge: push out the nearest face (side, back, or low front if coming wrong way)
+      const penSide = 2.3 + hw * .6 - Math.abs(perp), penBack = 3.6 + hl * .6 - along, penFront = along + 3.6 + hl * .6;
+      let pushAlong = 0, pushPerp = 0;
+      if (penSide <= penBack && penSide <= penFront) pushPerp = Math.sign(perp || 1) * penSide;
+      else if (penBack <= penFront) pushAlong = penBack;
+      else pushAlong = -penFront;
+      v.x += pushAlong * c - pushPerp * sn; v.z += pushAlong * sn + pushPerp * c;
+      const pl = Math.hypot(pushAlong, pushPerp) || 1;
+      const nx = (pushAlong * c - pushPerp * sn) / pl, nz = (pushAlong * sn + pushPerp * c) / pl;
+      const into = -(Math.cos(v.yaw) * (v.speed || 0) * nx + Math.sin(v.yaw) * (v.speed || 0) * nz);
+      if (into > 1) {
+        if (P.car === v && into > 3.5) { crashFx(v.x, v.z, into > 7); popup('RAMP IS SOLID — JUMP IT FROM THE FRONT!'); }
+        v.speed *= clamp(1 - into / 10, .15, .9);
+      }
+      if ((v.y || 0) > 0 && !v.air) v.y = 0;
+    }
+  }
   for (const a of movers) for (const b of solids) {
     if (a === b) continue;
     if (Math.abs(a.x - b.x) > 6 || Math.abs(a.z - b.z) > 6) continue;
@@ -3351,7 +3465,7 @@ function trafficBrakeFor(c) { // desired speed given whatever is in the lane ahe
 function updateTraffic(dt) {
   for (const c of traffic) {
     const dp = Math.hypot(c.x - P.x, c.z - P.z);
-    if (dp > 275 && G.state === 'play') { placeTraffic(c, false); continue; }
+    if (dp > 275 && G.state === 'play' && !c.flee) { placeTraffic(c, false); continue; }
     const tx = c.node.x, tz = c.node.z;
     const segX = tx - (c.from ? c.from.x : c.x), segZ = tz - (c.from ? c.from.z : c.z);
     const segL = Math.hypot(segX, segZ) || 1, ux = segX / segL, uz = segZ / segL;
@@ -3362,14 +3476,14 @@ function updateTraffic(dt) {
     const wantYaw = Math.atan2(gz - c.z, gx - c.x);
     const diff = wrapA(wantYaw - c.yaw);
     c.yaw = wrapA(c.yaw + clamp(diff, -1.5 * dt, 1.5 * dt) * clamp(Math.abs(c.speed) / 4, .25, 1));
-    let want = trafficBrakeFor(c);
+    let want = c.flee ? c.cruise : trafficBrakeFor(c); // a fleeing mission car does not brake for you
     if (Math.abs(diff) > .55) want = Math.min(want, 4.2);           // slow for corners
     if (segL - prog < 13) want = Math.min(want, 6);                  // slow at junctions
     c.brake = want < c.speed - .6;
     c.speed = lerp(c.speed, want, Math.min(1, dt * (want < c.speed ? 2.4 : .75)));
     const px = c.x, pz = c.z;
     moveBody(c, Math.cos(c.yaw) * c.speed * dt + (c.vx || 0) * dt, Math.sin(c.yaw) * c.speed * dt + (c.vz || 0) * dt);
-    if (Math.hypot(c.x - px, c.z - pz) < .02 && want > 3) { c.stuck += dt; if (c.stuck > 3.5) { c.stuck = 0; placeTraffic(c, false); continue; } }
+    if (Math.hypot(c.x - px, c.z - pz) < .02 && want > 3) { c.stuck += dt; if (c.stuck > 3.5) { c.stuck = 0; if (c.flee) { c.yaw += 2.4; c.speed = 5; } else { placeTraffic(c, false); continue; } } }
     else c.stuck = 0;
     if (prog > segL - 3.5 || Math.hypot(tx - c.x, tz - c.z) < 5.5) trafficNext(c);
   }
@@ -3726,12 +3840,18 @@ function aimCamera(dt) {
 }
 
 /* ---------- what the player keeps: rupees, shop buys, finished missions ---------- */
-const save = { done: 0, money: 0, dmg: 0, hp: 0, bombs: 0, kits: 0, sniper: 0, ak: 0, shoes: 0, luck: 0, outfit: 0, own: [1, 0, 0, 0], stars: [], fails: [], kills: 0, day: '', diff: 1 };
+const save = { done: 0, storyDone: 0, cityDone: 0, money: 0, dmg: 0, hp: 0, bombs: 0, kits: 0, sniper: 0, ak: 0, shoes: 0, luck: 0, outfit: 0, own: [1, 0, 0, 0], stars: [], fails: [], kills: 0, day: '', diff: 1 };
 try { Object.assign(save, JSON.parse(store.get('save') || '{}')); } catch (e) { /* start fresh */ }
 const keepSave = () => store.set('save', JSON.stringify(save));
 if (save.coins) { save.money += save.coins * 10; delete save.coins; keepSave(); } // the first version counted in coins
-if (save.set !== 3) { save.set = 3; save.done = 0; save.stars = []; save.fails = []; save.diff = 1; keepSave(); } // FSD City missions: start the set fresh, keep your money
-const RANKS = [[0, 'New in FSD'], [1, 'City Driver'], [3, 'Taxi Pro'], [5, 'Delivery King'], [8, 'Street Racer'], [10, 'Most Wanted'], [12, 'King of FSD City']];
+if (save.set !== 4) { // UPDATE v8: story + side jobs added before the city missions; old city progress moves to its new place
+  const oldDone = save.set === 3 ? clamp(save.done || 0, 0, 12) : 0, oldStars = save.stars || [], oldFails = save.fails || [];
+  save.set = 4; save.storyDone = 0; save.cityDone = oldDone; save.done = oldDone; save.stars = []; save.fails = [];
+  for (let i = 0; i < 12; i++) { if (oldStars[i]) save.stars[i + 20] = oldStars[i]; if (oldFails[i]) save.fails[i + 20] = oldFails[i]; }
+  if (!(save.diff >= 0 && save.diff <= 2)) save.diff = 1;
+  keepSave();
+}
+const RANKS = [[0, 'New in FSD'], [1, 'City Driver'], [4, 'Taxi Pro'], [8, 'Delivery King'], [12, 'Street Racer'], [16, 'Bazaar Boss'], [20, 'Most Wanted'], [25, 'FSD Legend'], [32, 'King of FSD City']];
 const rankName = () => RANKS.filter(r => save.done >= r[0]).pop()[1];
 
 const SHOP = [
@@ -3762,7 +3882,58 @@ const EVERY = [0, 1, 2, 3, 4, 5, 6, 7];
 // zombies that stand about a spot until you come within reach of them
 const standGuard = (it, types, reach) => types.forEach(t => { const z = spawnZombie(t, it.lane, it.r - 7, it.r + 7); if (z) z.guard = reach; });
 const ringPt = (a, r) => ({ x: Math.cos(a) * r, z: Math.sin(a) * r });
-const MISSIONS = [
+
+/* UPDATE v8: an original FSD City story chain (Vice City-inspired structure, our own people and places).
+   Arham is back in Faisalabad. Seth Raza gives him work; rival Malik Javed wants the bazaars for himself. */
+const STORY_MISSIONS = [
+  { name: 'Back in FSD', cat: 'Story', type: 'checkpoints', needCar: true, clock: 9, time: 240, reward: 1000, goal: 3, label: 'Contact',
+    brief: 'Arham is back in Faisalabad. Drive to 3 contacts around the bazaars and hear who runs this city now.',
+    marks: () => [at(1, 90), at(3, 140), at(5, 100)] },
+  { name: 'Party Pickup', cat: 'Story', type: 'taxi', clock: 19, time: 300, reward: 1500, goal: 1, label: 'Guest', maxCrash: 4,
+    brief: 'Seth Raza is throwing a party. Pick up his guest and bring him safely — no more than 4 crashes!' },
+  { name: 'Alley Trouble', cat: 'Story', type: 'brawl', clock: 17, time: 240, reward: 1800, goal: 3, label: 'Rival',
+    brief: 'Malik Javed\'s boys are shaking down a shop in the alley. Go there and knock down 3 of them. Walk into them to punch, or use a car!' },
+  { name: 'Mall Chase', cat: 'Story', type: 'race', needCar: true, clock: 15, time: 130, reward: 2200, goal: 8, label: 'Checkpoint',
+    brief: 'A thief grabbed Seth Raza\'s cash bag at the mall. Chase his route through 8 checkpoints before he vanishes!',
+    marks: () => BAZAARS.map((b, i) => at(i, 150)) },
+  { name: 'Canal Road Chase', cat: 'Story', type: 'chase', needCar: true, clock: 16, time: 300, reward: 2800, goal: 1, label: 'Rival car', chaseHp: 4, chaseSpeed: 11.5,
+    brief: 'Malik\'s driver is escaping down Canal Road. Ram his car until it stops — 4 good hits!' },
+  { name: 'Demolition Day', cat: 'Story', type: 'smash', needCar: true, clock: 11, time: 270, reward: 2600, goal: 8, label: 'Crate',
+    brief: 'Malik stored smuggled crates around the bazaars. Drive through all 8 crate stacks and smash them!' },
+  { name: 'Guardian of Aminpur', cat: 'Story', type: 'taxi', clock: 18, time: 360, reward: 3200, goal: 2, label: 'Fare', maxCrash: 2,
+    brief: 'Guard Seth Raza\'s family: drive 2 passengers home. No more than 2 crashes — drive like a guardian!' },
+  { name: 'Fastest in FSD', cat: 'Story', type: 'race', needCar: true, clock: 17, time: 150, reward: 3400, goal: 10, label: 'Checkpoint',
+    brief: 'The bazaar street race. 10 checkpoints, every one adds time. Show Malik who is fastest in FSD!',
+    marks: () => Array.from({ length: 10 }, (_, i) => ringPt(i / 10 * TAU, 210)) },
+  { name: 'Jailbreak Rescue', cat: 'Story', type: 'rescue', clock: 22, time: 420, reward: 4500, goal: 1, label: 'Rescue', failBusted: true,
+    brief: 'Your friend Bilal is locked up and Malik paid the guards. Pick him up at the marker, drop him at the safe house, then lose the police!' },
+  { name: 'Seth\'s Mansion', cat: 'Story', type: 'takeover', clock: 20, time: 420, reward: 5000, goal: 4, label: 'Guard',
+    brief: 'Malik\'s men took Seth Raza\'s mansion. Drive there, knock down 4 guards, then stand at the gate marker to take it back!' },
+  { name: 'Uniform Trick', cat: 'Story', type: 'uniform', clock: 21, time: 360, reward: 4800, goal: 1, label: 'Escape', failBusted: true,
+    brief: 'Police are hunting you. Reach the marker to grab a uniform and a clean car, then lose the police stars!' },
+  { name: 'Money Trail', cat: 'Story', type: 'collect', clock: 12, time: 240, reward: 3000, goal: 5000, label: 'Rupees',
+    brief: 'Malik\'s cash runners dropped money all over the streets. Collect Rs 5,000 before his boys do!' },
+  { name: 'Fare War', cat: 'Story', type: 'taxi', clock: 10, time: 480, reward: 4200, goal: 4, label: 'Fare',
+    brief: 'Malik is stealing Seth Raza\'s taxi business. Take 4 fares across the city and win the streets back!' },
+  { name: 'Rival\'s Last Ride', cat: 'Story', type: 'chase', needCar: true, clock: 19, time: 360, reward: 6000, goal: 1, label: 'Malik\'s car', chaseHp: 7, chaseSpeed: 12.5,
+    brief: 'Malik Javed himself is running. His car is tough — ram it 7 times and stop him for good!' },
+  { name: 'King of FSD', cat: 'Story', type: 'finalboss', clock: 21, time: 540, reward: 12000, goal: 5, label: 'Guard', failBusted: true,
+    brief: 'Final showdown at the Ghanta Ghar: knock down Malik\'s 5 guards, then ram his escape car until it stops. Become King of FSD!' }
+];
+/* Side jobs: always open, play them any time for rupees, like the Vice City side missions. */
+const SIDE_MISSIONS = [
+  { name: 'Taxi Shift', cat: 'Side Job', type: 'taxi', clock: 10, time: 420, reward: 2000, goal: 4, label: 'Fare',
+    brief: 'Side job: work a taxi shift. Pick up 4 passengers and drop them at their markers.' },
+  { name: 'Pizza Rush', cat: 'Side Job', type: 'delivery', clock: 13, time: 360, reward: 2200, goal: 4, label: 'Delivery',
+    brief: 'Side job: pizza rush hour! Pick up each pizza and deliver it hot. 4 deliveries.' },
+  { name: 'Vigilante Patrol', cat: 'Side Job', type: 'vigilante', needCar: true, clock: 21, time: 480, reward: 3500, goal: 3, label: 'Criminal car', chaseHp: 3, chaseSpeed: 11,
+    brief: 'Side job: help the city. Ram each fleeing criminal car until it stops. 3 cars!' },
+  { name: 'Fire Rescue', cat: 'Side Job', type: 'fire', clock: 14, time: 420, reward: 3000, goal: 4, label: 'Fire',
+    brief: 'Side job: fires in the bazaars! Drive to each fire and stop beside it to spray water until it is out. 4 fires!' },
+  { name: 'Ambulance Run', cat: 'Side Job', type: 'taxi', clock: 9, time: 420, reward: 3000, goal: 3, label: 'Patient', maxCrash: 3,
+    brief: 'Side job: ambulance duty. Pick up 3 patients gently and drop them at the hospital marker. No more than 3 crashes!' }
+];
+const CITY_MISSIONS = [
   { name: 'First Drive', type: 'checkpoints', needCar: true, clock: 9, time: 150, reward: 800, goal: 3, label: 'Checkpoint',
     brief: 'Get in a car and drive through 3 yellow markers around the bazaars. Mind the traffic!',
     marks: () => [at(0, 90), at(2, 130), at(4, 90)] },
@@ -3792,6 +3963,23 @@ const MISSIONS = [
     brief: 'Drive to all 8 districts and finish back at the Ghanta Ghar. The full FSD City tour!',
     marks: () => [...BAZAARS.map((b, i) => at(i, 300)), { x: 0, z: 30 }] }
 ];
+const MISSIONS = [...STORY_MISSIONS, ...SIDE_MISSIONS, ...CITY_MISSIONS.map(m => ({ ...m, cat: 'City' }))];
+const missionLocal = i => MISSIONS[i].cat === 'Story' ? i : MISSIONS[i].cat === 'Side Job' ? i - STORY_MISSIONS.length : i - STORY_MISSIONS.length - SIDE_MISSIONS.length;
+const missionDone = i => MISSIONS[i].cat === 'Story' ? missionLocal(i) < (save.storyDone || 0)
+  : MISSIONS[i].cat === 'City' ? missionLocal(i) < (save.cityDone || 0) : (save.stars[i] || 0) > 0;
+const missionUnlocked = i => MISSIONS[i].cat === 'Side Job' ? true
+  : MISSIONS[i].cat === 'Story' ? missionLocal(i) <= (save.storyDone || 0) : missionLocal(i) <= (save.cityDone || 0);
+function refreshDone() {
+  let side = 0;
+  MISSIONS.forEach((M, i) => { if (M.cat === 'Side Job' && (save.stars[i] || 0) > 0) side++; });
+  save.done = Math.min(MISSIONS.length, (save.storyDone || 0) + (save.cityDone || 0) + side);
+}
+const nextMissionIndex = i => {
+  const M = MISSIONS[i];
+  if (M.cat === 'Side Job') return -1;
+  const n = i + 1;
+  return n < MISSIONS.length && MISSIONS[n].cat === M.cat ? n : -1;
+};
 // the player picks how hard the dead hit: more of them, quicker, sturdier, and a bigger reward for it
 const DIFFS = [
   { name: 'Easy', text: 'More time, less reward.', pay: .8, time: 1.3 },
@@ -3821,6 +4009,64 @@ function missionSpot(minR = 70, maxR = 240) { // a road spot in a random bazaar,
   }
   return at(Math.floor(rand(0, 8)), 150);
 }
+function spawnActors(m, count, center, hits, boss) {
+  m.actors = [];
+  for (let k = 0; k < count; k++) {
+    const a = k / count * TAU + rand(-.3, .3), d = rand(3.5, 7);
+    m.actors.push({ x: center.x + Math.cos(a) * d, z: center.z + Math.sin(a) * d, yaw: rand(0, TAU),
+      hp: hits, maxHp: hits, phase: rand(0, TAU), stride: 0, fall: 0, dead: false, hitCool: rand(.4, 1.2), wall: .4, boss: !!boss && k === 0 });
+  }
+  return m.actors;
+}
+function spawnChaseCar(m, M) {
+  const lane = Math.floor(rand(0, 8)), b = BAZAARS[lane], q = at(lane, 150);
+  const c = { kind: 'car', traffic: true, flee: true, x: q.x + b.cz * 3.1, z: q.z - b.cx * 3.1, yaw: b.a, speed: 9, y: 0, vx: 0, vz: 0, wall: 1.15,
+    cruise: M.chaseSpeed || 11.5, parts: carParts('#22262e'), brake: false, stuck: 0, node: coreNode(lane * 2, 2), from: coreNode(lane * 2, 1) };
+  traffic.push(c);
+  m.chase = c; m.chaseHp = M.chaseHp || 4; m.chaseMax = m.chaseHp; m.target = c;
+  return c;
+}
+function actorsStep(M, m, dt) { // rival men: chase and punch the player; player punches back on foot or runs them down
+  m.punchCool = Math.max(0, (m.punchCool || 0) - dt);
+  let down = 0;
+  for (const a of m.actors || []) {
+    if (a.dead) { down++; continue; }
+    const dx = P.x - a.x, dz = P.z - a.z, d = Math.hypot(dx, dz) || .01;
+    a.hitCool = Math.max(0, a.hitCool - dt);
+    if (P.car && Math.abs(P.car.speed) > 3 && d < 2.7) { // run down
+      a.dead = true; a.fall = 1; down++; burst(a.x, .8, a.z, 8, DUST, 2.4, .3, .6, 2); popup('RIVAL DOWN!'); sfx.pickup(); continue;
+    }
+    if (d < 30 && d > 1.5) {
+      const sp = P.car ? 2.2 : 3.6;
+      a.yaw = angleLerp(a.yaw, Math.atan2(dz, dx), Math.min(1, dt * 8));
+      const px = a.x, pz = a.z;
+      moveBody(a, Math.cos(a.yaw) * sp * dt, Math.sin(a.yaw) * sp * dt);
+      a.phase += Math.hypot(a.x - px, a.z - pz) * 3.2;
+      a.stride = lerp(a.stride, .8, Math.min(1, dt * 8));
+    } else a.stride = lerp(a.stride, 0, Math.min(1, dt * 8));
+    if (!P.car && d < 1.7 && a.hitCool <= 0) { a.hitCool = 1.15; hurtPlayer(a.boss ? 11 : 6, a.x, a.z); popup('RIVAL HIT YOU!'); }
+    if (!P.car && d < 2.5 && m.punchCool <= 0) { // your punch
+      m.punchCool = .55; a.hp--; a.x += dx / d * -1.1; a.z += dz / d * -1.1;
+      burst(a.x, 1.3, a.z, 5, SPARK, 1.8, .12, .35, 5, true); sfx.tower();
+      if (a.hp <= 0) { a.dead = true; a.fall = 1; down++; popup(a.boss ? 'BOSS DOWN!' : 'RIVAL DOWN!'); sfx.pickup(); }
+      else popup('PUNCH! Rival ' + a.hp + ' hits left');
+    }
+  }
+  return down;
+}
+function chaseStep(M, m, dt) { // ram the fleeing car until it stops; returns true when stopped
+  const c = m.chase;
+  if (!c) return true;
+  m.target = c; m.ramCool = Math.max(0, (m.ramCool || 0) - dt);
+  const d = Math.hypot(c.x - P.x, c.z - P.z);
+  if (P.car && d < 4.1 && Math.abs(P.car.speed) > 4 && m.ramCool <= 0) {
+    m.ramCool = 1.25; m.chaseHp--;
+    burst(c.x, .8, c.z, 14, SPARK, 3, .14, .5, 8, true); G.shake = Math.max(G.shake, .35); sfx.tower();
+    popup(m.chaseHp > 0 ? 'RAM HIT! ' + m.chaseHp + ' more' : 'CAR STOPPED!');
+    if (m.chaseHp <= 0) { c.flee = false; c.cruise = 0; c.speed = 0; G.score += 300; return true; }
+  }
+  return false;
+}
 function startMission(i) {
   const M = MISSIONS[i];
   resetNight();
@@ -3828,7 +4074,8 @@ function startMission(i) {
   G.hour = 0; G.clockStart = M.clock ?? 10; G.clockJump = 0; G.lastClock = G.clockStart; G.sun = sunForClock(G.clockStart);
   G.ease = 1;
   const m = G.ms = { n: 0, t: 0, why: '', crashes: 0, stage: 0, inCar: false, hasBox: false, popCool: 0,
-    D: diffNow(), timeLimit: Math.round((M.time || 300) * diffNow().time), target: null, marks: null, items: null, npc: null };
+    D: diffNow(), timeLimit: Math.round((M.time || 300) * diffNow().time), target: null, marks: null, items: null, npc: null,
+    actors: null, chase: null, ramCool: 0, punchCool: 0, hold: 0, drop: null };
   if (M.type === 'checkpoints' || M.type === 'race') { m.marks = M.marks(); m.target = m.marks[0]; }
   if (M.type === 'taxi') {
     const q = missionSpot(60, 170);
@@ -3837,9 +4084,27 @@ function startMission(i) {
   }
   if (M.type === 'delivery') { const q = missionSpot(50, 130); m.items = [{ x: q.x, z: q.z, got: false }]; m.target = m.items[0]; }
   if (M.type === 'escape') { G.wanted = M.stars; G.wantedCool = 0; G.calm = 0; }
+  if (M.type === 'brawl') { const q = missionSpot(70, 150); spawnActors(m, M.goal, q, 3); m.target = q; m.center = q; }
+  if (M.type === 'chase' || M.type === 'vigilante') spawnChaseCar(m, M);
+  if (M.type === 'smash' || M.type === 'fire') {
+    m.items = [];
+    for (let k = 0; k < M.goal; k++) { const q = missionSpot(60, 280); m.items.push({ x: q.x, z: q.z, got: false }); }
+    m.target = m.items[0];
+  }
+  if (M.type === 'rescue') {
+    const q = missionSpot(80, 170);
+    m.npc = { x: q.x, z: q.z, yaw: 0, hp: 100, phase: 0, stride: 0, follow: false, wall: .4 };
+    m.target = m.npc;
+  }
+  if (M.type === 'takeover' || M.type === 'finalboss') {
+    const q = M.type === 'finalboss' ? { x: 0, z: 42 } : missionSpot(120, 220);
+    spawnActors(m, M.goal, q, M.type === 'finalboss' ? 4 : 3, M.type === 'finalboss');
+    m.center = q; m.target = q;
+  }
+  if (M.type === 'uniform') { G.wanted = 3; G.wantedCool = 0; G.calm = 0; const q = missionSpot(90, 190); m.center = q; m.target = q; }
   seedPlayerFlow(P.x, P.z);
   sfx.chime(1);
-  banner('Mission ' + (i + 1) + ': ' + M.name, M.brief);
+  banner((M.cat === 'Story' ? 'Story ' + (missionLocal(i) + 1) : M.cat) + ': ' + M.name, M.brief);
   bannerTimer = 6;
 }
 function beginWave(M, m, quiet) {
@@ -3939,8 +4204,93 @@ function missionStep(dt) {
     if (m.t > 12 && (G.wanted || 0) === 0) { winMission(); return; }
   } else if (M.type === 'collect') {
     m.target = null;
+  } else if (M.type === 'brawl') {
+    m.n = actorsStep(M, m, dt);
+    const alive = (m.actors || []).find(a => !a.dead);
+    m.target = alive || m.center;
+  } else if (M.type === 'chase') {
+    if (chaseStep(M, m, dt)) { m.n = M.goal; }
+  } else if (M.type === 'vigilante') {
+    if (chaseStep(M, m, dt)) {
+      m.n++; collectCash({ v: 600 }); popup('CRIMINAL STOPPED! (' + m.n + '/' + M.goal + ')');
+      if (m.n < M.goal) { spawnChaseCar(m, M); banner('Next criminal car', 'Follow the marker and ram it!'); }
+    }
+  } else if (M.type === 'smash') {
+    const it = m.items.find(x => !x.got);
+    m.target = it || null;
+    if (it && distTo(it) < 4.2) {
+      if (!P.car || Math.abs(P.car.speed) < 3) needCarMsg();
+      else { it.got = true; m.n++; burst(it.x, .8, it.z, 18, BRICK, 3.4, .2, .7, 8); sfx.tower(); popup('CRATES SMASHED! (' + m.n + '/' + M.goal + ')'); G.score += 120; }
+    }
+  } else if (M.type === 'fire') {
+    const it = m.items.find(x => !x.got);
+    m.target = it || null;
+    if (it && distTo(it) < 8) {
+      if (!P.car) needCarMsg();
+      else if (Math.abs(P.car.speed) > 2) { if (m.popCool <= 0) { m.popCool = 3; popup('STOP BESIDE THE FIRE TO SPRAY'); } }
+      else {
+        m.hold += dt;
+        if (Math.random() < dt * 18) burst(it.x, 1.4, it.z, 3, [1, .55, .15], 2.2, .22, .6, 3, true);
+        if (m.popCool <= 0) { m.popCool = 1; popup('SPRAYING WATER… ' + Math.round(clamp(m.hold / 3, 0, 1) * 100) + '%'); }
+        if (m.hold >= 3) { it.got = true; m.n++; m.hold = 0; collectCash({ v: 500 }); popup('FIRE OUT! (' + m.n + '/' + M.goal + ')'); }
+      }
+    } else m.hold = Math.max(0, m.hold - dt);
+  } else if (M.type === 'rescue') {
+    if (m.stage === 0) { // pick up Bilal
+      m.target = m.npc;
+      if (distTo(m.npc) < 5) {
+        if (!P.car) needCarMsg();
+        else if (Math.abs(P.car.speed) > 2.5) { if (m.popCool <= 0) { m.popCool = 3; popup('STOP BESIDE BILAL'); } }
+        else {
+          m.stage = 1; m.inCar = true; sfx.pickup();
+          G.wanted = 3; G.wantedCool = 0; G.calm = 0;
+          m.drop = missionSpot(140, 320); m.target = m.drop;
+          banner('Bilal is in!', 'Police are coming! Drop him at the safe house marker');
+        }
+      }
+    } else if (m.stage === 1) {
+      m.npc.x = P.x; m.npc.z = P.z; m.target = m.drop;
+      if (distTo(m.drop) < 6.5 && P.car && Math.abs(P.car.speed) < 3.5) {
+        m.stage = 2; m.inCar = false; collectCash({ v: 800 });
+        banner('Bilal is safe!', 'Now lose the police stars to finish');
+      } else if (distTo(m.drop) < 6.5 && m.popCool <= 0) { m.popCool = 3; popup('STOP TO DROP BILAL'); }
+    } else {
+      m.target = null;
+      if ((G.wanted || 0) === 0) { m.n = M.goal; }
+    }
+  } else if (M.type === 'takeover') {
+    if (m.stage === 0) {
+      m.n = actorsStep(M, m, dt);
+      const alive = (m.actors || []).find(a => !a.dead);
+      m.target = alive || m.center;
+      if (m.n >= M.goal) { m.stage = 1; banner('Guards down!', 'Stand at the gate marker to take the mansion'); }
+    } else {
+      m.target = m.center;
+      if (distTo(m.center) < 5) { m.n = M.goal; winMission(); return; }
+    }
+  } else if (M.type === 'uniform') {
+    if (m.stage === 0) {
+      m.target = m.center;
+      if (distTo(m.center) < 6) {
+        m.stage = 1; G.wanted = Math.min(5, (G.wanted || 0) + 1); G.calm = 0;
+        banner('Uniform on!', 'Now lose the police stars — do not get busted!');
+      }
+    } else {
+      m.target = null;
+      if ((G.wanted || 0) === 0) { m.n = M.goal; }
+    }
+  } else if (M.type === 'finalboss') {
+    if (m.stage === 0) {
+      m.n = actorsStep(M, m, dt);
+      const alive = (m.actors || []).find(a => !a.dead);
+      m.target = alive || m.center;
+      if (m.n >= M.goal) {
+        m.stage = 1; spawnChaseCar(m, { ...M, chaseHp: 6, chaseSpeed: 12.5 });
+        banner('Malik is escaping!', 'Ram his car until it stops!');
+      }
+    } else if (chaseStep(M, m, dt)) { winMission(); return; }
   }
-  if (M.goal && m.n >= M.goal && M.type !== 'escape') { winMission(); return; }
+  if (M.goal && m.n >= M.goal && M.type !== 'escape' && M.type !== 'takeover' && M.type !== 'finalboss') { winMission(); return; }
   if (m.t >= m.timeLimit) failMission('Time is up.');
 }
 function failMission(why) { G.ms.why = why; G.over = 1.4; banner('Mission fail', why); }
@@ -3979,16 +4329,29 @@ function wayTarget() {
 }
 function objectiveText() {
   const M = MISSIONS[G.mi], m = G.ms, left = Math.max(0, Math.ceil(m.timeLimit - m.t));
-  if (M.type === 'taxi') return (m.inCar ? 'Drop the passenger at the marker' : 'Pick up the passenger') + ' · Fare ' + m.n + '/' + M.goal + ' · ' + left + 's';
+  if (M.type === 'taxi') return (m.inCar ? 'Drop the ' + (M.label || 'passenger').toLowerCase() + ' at the marker' : 'Pick up the ' + (M.label || 'passenger').toLowerCase()) + ' · ' + (M.label || 'Fare') + ' ' + m.n + '/' + M.goal + ' · ' + left + 's';
   if (M.type === 'delivery') return (m.hasBox ? 'Deliver the pizza!' : 'Pick up the pizza') + ' · ' + m.n + '/' + M.goal + ' · ' + left + 's';
   if (M.type === 'escape') return 'Lose the police! Stars: ' + (G.wanted || 0) + ' · ' + left + 's';
+  if (M.type === 'brawl') return 'Knock down rivals ' + m.n + '/' + M.goal + ' · punch on foot or use a car · ' + left + 's';
+  if (M.type === 'chase') return 'Ram the rival car! Hits left: ' + Math.max(0, m.chaseHp || 0) + ' · ' + left + 's';
+  if (M.type === 'vigilante') return 'Stop criminal cars ' + m.n + '/' + M.goal + ' · ram hits left: ' + Math.max(0, m.chaseHp || 0) + ' · ' + left + 's';
+  if (M.type === 'smash') return 'Smash crate stacks ' + m.n + '/' + M.goal + ' · drive through them · ' + left + 's';
+  if (M.type === 'fire') return 'Put out fires ' + m.n + '/' + M.goal + ' · stop beside the fire · ' + left + 's';
+  if (M.type === 'rescue') return (m.stage === 0 ? 'Pick up Bilal' : m.stage === 1 ? 'Drop Bilal at the safe house — police behind you!' : 'Lose the police! Stars: ' + (G.wanted || 0)) + ' · ' + left + 's';
+  if (M.type === 'takeover') return (m.stage === 0 ? 'Knock down guards ' + m.n + '/' + M.goal : 'Stand at the gate marker') + ' · ' + left + 's';
+  if (M.type === 'uniform') return (m.stage === 0 ? 'Reach the uniform marker' : 'Lose the police! Stars: ' + (G.wanted || 0)) + ' · ' + left + 's';
+  if (M.type === 'finalboss') return (m.stage === 0 ? 'Knock down guards ' + m.n + '/' + M.goal : 'Ram Malik\'s car! Hits left: ' + Math.max(0, m.chaseHp || 0)) + ' · ' + left + 's';
   if (M.type === 'collect') return 'Rupees: ' + rs(Math.min(m.n, M.goal)) + ' / ' + rs(M.goal) + ' · ' + left + 's';
   return M.label + ' ' + Math.min(m.n + 1, M.goal) + '/' + M.goal + ' · ' + left + 's';
 }
 // how far along the bar at the top should be
 function missionProgress() {
   const M = MISSIONS[G.mi], m = G.ms;
-  return clamp(M.type === 'escape' ? 1 - (G.wanted || 0) / (M.stars || 1) : m.n / (M.goal || 1), 0, 1);
+  if (M.type === 'escape' || (M.type === 'uniform' && m.stage > 0) || (M.type === 'rescue' && m.stage > 1))
+    return clamp(1 - (G.wanted || 0) / 3, 0, 1);
+  if (M.type === 'chase') return clamp(1 - (m.chaseHp || 0) / (m.chaseMax || 1), 0, 1);
+  if (M.type === 'finalboss') return clamp(m.stage === 0 ? m.n / (M.goal || 1) * .6 : .6 + (1 - (m.chaseHp || 0) / (m.chaseMax || 1)) * .4, 0, 1);
+  return clamp(m.n / (M.goal || 1), 0, 1);
 }
 
 /* ---------- anaar bomb ---------- */
@@ -4029,6 +4392,11 @@ function explode(b) {
 
 /* ---------- drawing the mission's things ---------- */
 const BOX_WHITE = hex('#eef0ea'), BOX_RED = hex('#d6202c'), BOMB_BODY = hex('#2c3a22'), BOMB_CAP = hex('#c9912f');
+const RIVAL_LOOK = {
+  size: 1.02, bulk: 1.12, head: 1.0, hem: false, loose: false, hairShape: 'hair_short', skin: hex('#a8744e'), shirt: hex('#22262e'), sleeve: hex('#22262e'), forearm: hex('#a8744e'),
+  trouser: hex('#2b2d36'), shoe: hex('#14151a'), vest: hex('#c22f3d'), hair: hex('#14100c'), beard: hex('#1a1310'), cap: hex('#c22f3d')
+};
+const BOSS_LOOK = { ...RIVAL_LOOK, size: 1.08, bulk: 1.25, shirt: hex('#f4f1e8'), sleeve: hex('#f4f1e8'), vest: hex('#6b2b34'), cap: null };
 const NPC_LOOK = {
   size: .99, bulk: 1.04, head: 1.0, hem: true, loose: true, hairShape: 'hair_short', skin: hex('#b57a55'), shirt: hex('#e6e1d3'), sleeve: hex('#e6e1d3'), forearm: hex('#b57a55'),
   trouser: hex('#c9c3b4'), shoe: hex('#3a2a1e'), vest: hex('#6b5232'), hair: hex('#8f8a84'), beard: hex('#d5d1c9'), cap: hex('#f4f1e8')
@@ -4045,9 +4413,26 @@ function drawBomb(x, y, z, spin, t) {
 function drawMissionThings(t) {
   for (const b of bombs) drawBomb(b.x, b.y, b.z, t * 9, t);
   if (G.mode !== 'mission' || !G.ms) return;
-  const m = G.ms;
+  const m = G.ms, M = MISSIONS[G.mi];
   if (m.items) for (const it of m.items) {
     if (it.got) continue;
+    if (M.type === 'smash') { // crate stack to drive through
+      root(AUX, it.x, 0, it.z, it.x);
+      for (let k = 0; k < 3; k++) put('box', AUX, (k - 1) * .9, .55, (k % 2) * .5 - .25, .95, 1.1, .95, hex('#a8763e'), .25);
+      put('box', AUX, 0, 1.55, 0, .95, .9, .95, hex('#8a5f30'), .25);
+      shadow(it.x, it.z, 2.2, .45); pillar(it.x, it.z, t, .95, .6, .15);
+      continue;
+    }
+    if (M.type === 'fire') { // burning pile with flames
+      root(AUX, it.x, 0, it.z, it.x);
+      put('box', AUX, 0, .4, 0, 1.7, .8, 1.7, hex('#3a2a22'), .2);
+      for (let k = 0; k < 5; k++) {
+        const fx = Math.sin(t * 7 + k * 2.4 + it.x) * .45, fz = Math.cos(t * 6 + k * 1.9) * .45;
+        glow(it.x + fx, 1.1 + (k % 3) * .55 + Math.sin(t * 9 + k) * .18, it.z + fz, 1.5, 1, .5, .12);
+      }
+      shadow(it.x, it.z, 2.2, .5); pillar(it.x, it.z, t, 1, .45, .1);
+      continue;
+    }
     root(AUX, it.x, .55 + Math.sin(t * 3) * .1, it.z, t * 1.4);
     put('box', AUX, 0, 0, 0, .62, .42, .46, BOX_WHITE, .4);
     for (const s of [-1, 1]) { put('box', AUX, 0, 0, s * .235, .26, .08, .01, BOX_RED, .8); put('box', AUX, 0, 0, s * .235, .08, .26, .01, BOX_RED, .8); }
@@ -4057,6 +4442,18 @@ function drawMissionThings(t) {
   }
   if (m.marks && m.marks[m.n]) pillar(m.marks[m.n].x, m.marks[m.n].z, t, .9, .7, .2);
   if (m.target && !m.marks && !m.items) pillar(m.target.x, m.target.z, t, .95, .75, .15);
+  for (const a of m.actors || []) { // rival men / guards / boss
+    POSE.x = a.x; POSE.z = a.z; POSE.y = a.dead ? .1 : 0;
+    POSE.yaw = POSE.legYaw = a.dead ? a.yaw : Math.atan2(P.z - a.z, P.x - a.x);
+    POSE.fall = a.dead ? 1.45 : 0; POSE.phase = a.phase; POSE.stride = a.dead ? 0 : a.stride; POSE.lean = .18; POSE.headPitch = POSE.headRoll = 0; POSE.sit = 0; POSE.ik = null;
+    const sw = Math.sin(a.phase) * a.stride;
+    if (a.dead) { arm(POSE.armL, 0, .4, .5, .6); arm(POSE.armR, 0, -.4, .5, -.6); }
+    else { arm(POSE.armL, 0, 1.9 + sw * .6, 1.1, .25); arm(POSE.armR, 0, 1.9 - sw * .6, 1.1, -.25); } // fists up
+    glowAdd = .12; figure(POSE, a.boss ? BOSS_LOOK : RIVAL_LOOK); glowAdd = 0;
+    shadow(a.x, a.z, 1.1, .45);
+    if (!a.dead) glow(a.x, 2.4, a.z, .7, .95, .25, .2);
+  }
+  if (m.chase && m.chaseHp > 0) pillar(m.chase.x, m.chase.z, t, 1, .3, .2);
   const n = m.npc;
   if (!n || m.inCar) return;
   POSE.x = n.x; POSE.z = n.z; POSE.y = 0;
@@ -4510,7 +4907,7 @@ function updateHud() {
   textOf('dayClock', (M ? fmtClock(clockHours()) + ' · ' : '') + (G.sun > .75 ? 'DAY' : G.sun > .15 ? (clockHours() < 12 ? 'SUNRISE' : 'SUNSET') : 'NIGHT') + (M ? '' : ' · FREE ROAM'));
   hudSet('inMission', !!M, v => { $('obj').hidden = !v; });
   if (M) {
-    textOf('objName', 'Mission ' + (G.mi + 1) + ' · ' + M.name);
+    textOf('objName', (M.cat === 'Story' ? 'Story ' + (missionLocal(G.mi) + 1) : M.cat) + ' · ' + M.name);
     textOf('objText', objectiveText());
   }
   const npc = M && G.ms.npc;
@@ -4650,9 +5047,23 @@ function openMissions() {
   const box = $('missionList');
   box.textContent = '';
   const star = n => '★'.repeat(n) + '☆'.repeat(3 - n);
-  MISSIONS.forEach((M, i) => addTile(box, (i + 1) + '. ' + M.name, i > save.done ? 'Complete mission ' + i + ' first' : i < save.done ? 'Done ' + star(save.stars[i] || 1) : M.brief, rs(Math.round(M.reward * diffNow().pay)),
-    i < save.done ? 'done' : i === save.done ? 'next' : '', i > save.done, () => beginMission(i)));
-  $('missionCoins').textContent = 'You have ' + rs(save.money) + ' · ' + Math.min(save.done, MISSIONS.length) + '/' + MISSIONS.length + ' missions done';
+  let lastCat = '';
+  MISSIONS.forEach((M, i) => {
+    if (M.cat !== lastCat) {
+      lastCat = M.cat;
+      const h = document.createElement('h3');
+      h.textContent = M.cat === 'Story' ? '📖 Story Missions — Arham vs Malik Javed' : M.cat === 'Side Job' ? '💼 Side Jobs — always open' : '🏙️ City Missions';
+      box.appendChild(h);
+    }
+    const done = missionDone(i), unlocked = missionUnlocked(i), local = missionLocal(i);
+    const label = M.cat === 'Side Job' ? M.name : (local + 1) + '. ' + M.name;
+    const text = !unlocked ? 'Complete ' + M.cat.toLowerCase() + ' mission ' + local + ' first'
+      : done ? 'Done ' + star(save.stars[i] || 1) + ' — play again' : M.brief;
+    addTile(box, label, text, rs(Math.round(M.reward * diffNow().pay)),
+      done ? 'done' : unlocked ? 'next' : '', !unlocked, () => beginMission(i));
+  });
+  refreshDone();
+  $('missionCoins').textContent = 'You have ' + rs(save.money) + ' · ' + save.done + '/' + MISSIONS.length + ' missions done · Story ' + (save.storyDone || 0) + '/' + STORY_MISSIONS.length;
   show('missionScreen');
 }
 function openShop() {
@@ -4757,7 +5168,7 @@ function showEnd(won, reward) {
   $('sScoreLabel').textContent = mission ? 'Rupees earned' : 'Score';
   $('sBest').textContent = mission ? rs(save.money) : best;
   $('sBestLabel').textContent = mission ? 'Total rupees' : record ? 'New best' : 'Best';
-  $('againBtn').textContent = !mission ? 'Free Roam again' : !won ? 'Try again' : G.mi + 1 < MISSIONS.length ? 'Next mission' : 'Play again';
+  $('againBtn').textContent = !mission ? 'Free Roam again' : !won ? 'Try again' : nextMissionIndex(G.mi) >= 0 ? 'Next mission' : 'Play again';
   $('menuBtn').textContent = mission ? 'Missions' : 'Title screen';
   $('hud').hidden = true; $('banner').classList.remove('show'); popTimer = 0; $('popup').textContent = '';
   show('endScreen');
@@ -4950,6 +5361,39 @@ view.addEventListener('webglcontextlost', e => {
 });
 view.addEventListener('webglcontextrestored', () => location.reload());
 
+function shareText() {
+  refreshDone();
+  return '🚗 FSD City — open city game in Faisalabad! I am ' + rankName() + ', ' + save.done + '/' + MISSIONS.length +
+    ' missions done, story ' + (save.storyDone || 0) + '/' + STORY_MISSIONS.length + ', ' + rs(save.money) + '. Play free:';
+}
+async function shareGame() {
+  const text = shareText(), url = location.href.split('#')[0];
+  try {
+    if (navigator.share) { await navigator.share({ title: 'FSD City', text, url }); return; }
+    throw new Error('no share');
+  } catch (e) {
+    try { await navigator.clipboard.writeText(text + ' ' + url); popup('LINK COPIED — SHARE IT!'); }
+    catch (e2) { popup('COPY THIS LINK: ' + url); }
+  }
+}
+function savePhoto() {
+  try {
+    view.toBlob(async blob => {
+      if (!blob) { popup('PHOTO FAILED'); return; }
+      const file = new File([blob], 'fsd-city.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'FSD City', text: shareText() }); return; } catch (e) { /* fall through to download */ }
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'fsd-city.png'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      popup('PHOTO SAVED!');
+    }, 'image/png');
+  } catch (e) { popup('PHOTO FAILED'); }
+}
+$('shareBtn').addEventListener('click', shareGame);
+$('shareScoreBtn').addEventListener('click', shareGame);
+$('photoBtn').addEventListener('click', savePhoto);
 $('startBtn').addEventListener('click', startNight);
 $('restartBtn').addEventListener('click', () => { if (G.mode === 'mission') beginMission(G.mi); else startNight(); });
 $('quitBtn').addEventListener('click', () => { const m = G.mode === 'mission'; toTitle(); if (m) openMissions(); });
@@ -4978,7 +5422,7 @@ $('shopAd').addEventListener('click', () => {
 });
 $('againBtn').addEventListener('click', () => {
   if (performance.now() - endedAt <= 600) return;
-  const go = () => { if (G.mode === 'mission') beginMission(G.won && G.mi + 1 < MISSIONS.length ? G.mi + 1 : G.mi); else startNight(); };
+  const go = () => { if (G.mode === 'mission') beginMission(G.won && nextMissionIndex(G.mi) >= 0 ? nextMissionIndex(G.mi) : G.mi); else startNight(); };
   // one ad at most per break: a midgame ad only where no rewarded one was offered
   if (Ads.can() && (G.won || !G.reviveOffered)) { $('againBtn').disabled = true; Ads.midgame().then(() => { $('againBtn').disabled = false; go(); }); }
   else go();
