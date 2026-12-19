@@ -266,7 +266,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>Ghanta Ghar: Zombie Night</h1>
       <div class="urdu">Clock Tower</div>
       <p class="tag">3D zombie night in Faisalabad</p>
-      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. UPDATE v3 — Tap the big CAR button to get in the red car, then hold GAS to drive! Cars, bikes and cycles are parked right in front of you at spawn.</p>
+      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. UPDATE v4 — Much bigger Faisalabad zone and slower, easier driving! Tap the big CAR button to get in the red car, then hold GAS to drive across the whole city.</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
@@ -557,9 +557,9 @@ const Ads = (() => {
 })();
 
 /* ---------- the ground plan (metres, seen from above) ---------- */
-const TOWER_R = 6.2, PLAZA_R = 26, GOLE_R = 55, GOLE_HALF = 5, STREET_HALF = 7.5, WORLD_R = 240;
+const TOWER_R = 6.2, PLAZA_R = 26, GOLE_R = 55, GOLE_HALF = 5, STREET_HALF = 7.5, WORLD_R = 420;
 // ring roads around the Clock Tower: the old Gole Bazaar ring, then the wide Faisalabad ring roads
-const RING_ROADS = [[GOLE_R, GOLE_HALF], [115, 7.5], [165, 7.5], [215, 7.5]];
+const RING_ROADS = [[GOLE_R, GOLE_HALF], [130, 7.5], [210, 7.5], [290, 7.5], [370, 7.5]];
 // the city areas you reach down each bazaar road
 const DISTRICTS = ['Railway Station', 'Nishatabad', 'Madina Town', 'Canal Road', 'D Ground', 'Satiana Road', 'Jhang Road', 'Ghulam Muhammad Abad'];
 // Order around the tower: Katchery, Chiniot, Aminpur, Bhawana, Jhang, Montgomery, Karkhana, Rail. -z is north.
@@ -640,7 +640,7 @@ function rayWall(ox, oy, oz, dx, dy, dz, from, max) {
 }
 
 /* ---------- flow fields (how zombies find their way) ---------- */
-const CELL = 2, GN = Math.ceil(WORLD_R * 2 / CELL), INF = 1e9;
+const CELL = 3, GN = Math.ceil(WORLD_R * 2 / CELL), INF = 1e9;
 const walkGrid = new Uint8Array(GN * GN);
 const cellX = i => -WORLD_R + (i % GN) * CELL + CELL / 2;
 const cellZ = i => -WORLD_R + Math.floor(i / GN) * CELL + CELL / 2;
@@ -755,7 +755,7 @@ void main(){
   vec3 n = normalize(vN);
   float up = 0.78 + 0.22 * n.y;
   vec3 light = uAmbient * up + uSun * max(dot(n, uSunDir), 0.0);
-  light += texture2D(uLight, vW.xz / 220.0 + 0.5).rgb * clamp(1.2 - vW.y / 8.0, 0.0, 1.0) * uLamps * up;
+  light += texture2D(uLight, vW.xz / 385.0 + 0.5).rgb * clamp(1.2 - vW.y / 8.0, 0.0, 1.0) * uLamps * up;
   vec3 d = uFlash.xyz - vW;
   light += vec3(1.0, 0.72, 0.36) * (uFlash.w / (1.0 + dot(d, d) * 0.22));
   vec3 c = base * light + base * vC.a;
@@ -1425,7 +1425,7 @@ function annulus(b, r0, r1, y, tile, col, seg = 72) {
 }
 function paintGround() {
   const road = batch('road'), pave = batch('paving'), grass = batch('grass'), flat = batch('white'), stone = batch('plaster');
-  groundQuad(road, [[-320, -320], [320, -320], [320, 320], [-320, 320]], 0, 7, [1, 1, 1]);
+  groundQuad(road, [[-(WORLD_R+110), -(WORLD_R+110)], [WORLD_R+110, -(WORLD_R+110)], [WORLD_R+110, WORLD_R+110], [-(WORLD_R+110), WORLD_R+110]], 0, 7, [1, 1, 1]);
   for (const [rr, hh] of RING_ROADS) annulus(pave, rr - hh, rr + hh, .015, 4, [1, 1, 1], 128);
   for (const b of BAZAARS) {
     const p = (r, s) => [b.cx * r - b.cz * s, b.cz * r + b.cx * s];
@@ -1509,7 +1509,7 @@ function paintShops() {
   const D = 2.32;
   for (const b of BAZAARS) for (const s of [-1, 1]) {
     const p = s * (STREET_HALF + D);
-    for (let r = PLAZA_R - 1; r < 104; r += 4.62)
+    for (let r = PLAZA_R - 1; r < 190; r += 4.62)
       tryShop(b.cx * (r + 2.3) - b.cz * p, b.cz * (r + 2.3) + b.cx * p, s * b.cz, -s * b.cx);
   }
   for (const [rad, out] of [[GOLE_R - GOLE_HALF - D, -1], [GOLE_R + GOLE_HALF + D, 1], [PLAZA_R + D, 1]]) {
@@ -1572,12 +1572,12 @@ function paintStreetLife() {
   const ribbon = (p, q, col) => quad(flat, p, q, [q[0], q[1] + .035, q[2]], [p[0], p[1] + .035, p[2]], [0, 1, 0], col);
   BAZAARS.forEach((b, i) => {
     const p = (r, s, y = 0) => [b.cx * r - b.cz * s, y, b.cz * r + b.cx * s];
-    [[34, 1], [46, -1], [69, 1], [83, -1], [108, 1], [138, -1], [172, 1], [205, -1], [230, 1]].forEach(([r, s]) => { const q = p(r, s * (STREET_HALF - .45)); lampPost(q[0], q[2]); });
+    [[34, 1], [46, -1], [69, 1], [83, -1], [108, 1], [138, -1], [172, 1], [205, -1], [238, 1], [272, -1], [308, 1], [345, -1], [382, 1], [408, -1]].forEach(([r, s]) => { const q = p(r, s * (STREET_HALF - .45)); lampPost(q[0], q[2]); });
     const m = b.a - Math.PI / 8, ringR = GOLE_R + (i % 2 ? 1 : -1) * (GOLE_HALF - .45);
     lampPost(Math.cos(m) * ringR, Math.sin(m) * ringR);
     if (i % 2 === 0) lampPost(Math.cos(m) * 24.6, Math.sin(m) * 24.6);
     const sag = (r, t, y) => p(r, -7.8 + 15.6 * t, y - Math.sin(t * Math.PI) * .65);
-    for (const r of [33, 43, 73, 118, 168, 218]) for (let k = 0; k <= 12; k++) {
+    for (const r of [33, 43, 73, 118, 168, 218, 268, 318, 368]) for (let k = 0; k <= 12; k++) {
       const q = sag(r, k / 12, 5.7);
       if (k < 12) ribbon(q, sag(r, (k + 1) / 12, 5.7), hex('#171318'));
       if (k % 12) {
@@ -1586,17 +1586,17 @@ function paintStreetLife() {
         bulbs.push({ x: q[0], y: q[1] - .1, z: q[2], c });
       }
     }
-    for (const r of [38, 66, 87, 128, 188]) for (let k = 0; k < 14; k++) {
+    for (const r of [38, 66, 87, 128, 188, 248, 308, 358]) for (let k = 0; k < 14; k++) {
       const a = sag(r, k / 14, 5.1), c = sag(r, (k + 1) / 14, 5.1), col = hex(['#1f9e5a', '#f7eedb', '#ff4f7b', '#ffc45c'][k % 4]);
       ribbon(a, c, hex('#171318'));
       const tip = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 - .48, (a[2] + c[2]) / 2];
       for (const v of [a, c, tip]) push(flat, v, [-b.cx, .3, -b.cz], 0, 0, col, .12);
     }
     for (let k = 0; k < 9; k++) { // the tangle of electric wires
-      const r = srand(30, 232);
+      const r = srand(30, WORLD_R - 8);
       ribbon(p(r, -7.7, srand(6.2, 8)), p(r + srand(-4, 4), 7.7, srand(6.2, 8)), hex('#0d0b10'));
     }
-    [[37, -1], [61, 1], [77, -1], [90, 1], [124, -1], [152, 1], [196, -1], [226, 1]].forEach(([r, s], k) => {
+    [[37, -1], [61, 1], [77, -1], [90, 1], [124, -1], [152, 1], [196, -1], [226, 1], [262, -1], [322, 1], [382, -1]].forEach(([r, s], k) => {
       if ((i + k) % 4 === 3) return;
       const q = p(r + srand(-2, 2), s * (STREET_HALF - 1.05)), kind = (i + k) % 3;
       parkVehicle([RICKSHAW, MOTORBIKE, CART][kind], q[0], q[2], b.a + (srand() < .5 ? 0 : Math.PI) + srand(-.1, .1));
@@ -1609,7 +1609,7 @@ function paintLightmap() {
     rect(g, 0, 0, 512, 512, '#000');
     g.globalCompositeOperation = 'lighter';
     const pool = (x, z, rad, rgb, a) => {
-      const px = (x / 540 + .5) * 512, pz = (z / 540 + .5) * 512, pr = rad / 540 * 512;
+      const px = (x / 945 + .5) * 512, pz = (z / 945 + .5) * 512, pr = rad / 945 * 512;
       const gr = g.createRadialGradient(px, pz, 0, px, pz, pr);
       gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(.45, `rgba(${rgb},${a * .45})`); gr.addColorStop(1, `rgba(${rgb},0)`);
       g.fillStyle = gr; g.fillRect(px - pr, pz - pr, pr * 2, pr * 2);
@@ -1622,19 +1622,19 @@ function paintLightmap() {
 }
 function paintCity() { // houses and blocks of greater Faisalabad, between the roads
   const wallB = batch('plaster'), flat = batch('white');
-  for (let r = 36; r < WORLD_R - 4; r += 10.5) {
-    const n = Math.max(10, Math.floor(TAU * r / 10.5));
+  for (let r = 36; r < WORLD_R - 4; r += r < 200 ? 10.5 : 15) {
+    const sp = r < 200 ? 10.5 : 15, n = Math.max(10, Math.floor(TAU * r / sp));
     for (let i = 0; i < n; i++) {
       const a = (i + (Math.round(r) % 2) * .5) / n * TAU + srand(-.012, .012);
-      const x = Math.cos(a) * r, z = Math.sin(a) * r, w = srand(6.5, 9), d = srand(6.5, 9);
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, w = srand(6.5, r > 240 ? 12 : 9), d = srand(6.5, r > 240 ? 12 : 9);
       const yaw = a + Math.PI / 2, [ax, az, bx, bz] = AXES(yaw);
       let clear = true;
       for (const lx of [-.5, 0, .5]) for (const lz of [-.5, 0, .5])
         if (isWalkable(x + ax * lx * w + bx * lz * d, z + az * lx * w + bz * lz * d, -.01)) clear = false;
-      if (r < 112 && BAZAARS.some(b => x * b.cx + z * b.cz > 0 && Math.abs(-x * b.cz + z * b.cx) < 17)) continue;
+      if (r < 196 && BAZAARS.some(b => x * b.cx + z * b.cz > 0 && Math.abs(-x * b.cz + z * b.cx) < 17)) continue;
       if (Math.abs(r - GOLE_R) < 14) continue;
       if (!clear || srand() < .14) continue;
-      const h = srand(7, r > 150 ? 22 : 15);
+      const h = srand(7, r > 260 ? 26 : r > 150 ? 22 : 15);
       const tint = hex(spick(['#b8a58e', '#a08a76', '#8d9ab0', '#b7945c', '#98a99d', '#c2b096', '#9a7d8c']));
       block(wallB, x, h / 2, z, w, h, d, yaw, tint, 0, 4.5);
       block(flat, x, h + .18, z, w + .3, .36, d + .3, yaw, hex('#4a3a40'));
@@ -2187,9 +2187,9 @@ function drawVehicle(parts, x, z, yaw, t) {
 }
 /* ---------- drivable vehicles: cars, bikes and cycles, GTA style ---------- */
 const VEHICLE_TYPES = {
-  car:   { name: 'Car',   accel: 13, max: 27, boost: 35, rev: 9,  grip: 1.55, wall: 1.15, runOver: 4, dmg: 420 },
-  bike:  { name: 'Bike',  accel: 17, max: 31, boost: 40, rev: 7,  grip: 2.1,  wall: .55,  runOver: 5, dmg: 300 },
-  cycle: { name: 'Cycle', accel: 7,  max: 11, boost: 14, rev: 4,  grip: 2.4,  wall: .45,  runOver: 7, dmg: 120 }
+  car:   { name: 'Car',   accel: 7.8, max: 16.2, boost: 21, rev: 5.4, grip: 1.55, wall: 1.15, runOver: 2.4, dmg: 420 },
+  bike:  { name: 'Bike',  accel: 10.2, max: 18.6, boost: 24, rev: 4.2, grip: 2.1,  wall: .55,  runOver: 3, dmg: 300 },
+  cycle: { name: 'Cycle', accel: 4.2, max: 6.6, boost: 8.4, rev: 2.4, grip: 2.4,  wall: .45,  runOver: 4.2, dmg: 120 }
 };
 const CAR_COLOURS = ['#c22f3d', '#2f6fd1', '#e8e4da', '#f0a531', '#2f9d5b', '#8a56b8', '#22262e', '#19a99a'];
 const vehicles = [];
@@ -2205,6 +2205,9 @@ function resetVehicles() {
     q = at(188, -4.8); add(i % 3 ? 'car' : 'bike', q[0], q[1], b.a);
     q = at(34, -5.6); add('cycle', q[0], q[1], b.a);
     q = at(104, 5.8); add(i % 2 ? 'cycle' : 'bike', q[0], q[1], b.a + Math.PI);
+    q = at(248, 4.8); add('car', q[0], q[1], b.a + (i % 2 ? Math.PI : 0));
+    q = at(318, -4.8); add(i % 2 ? 'bike' : 'car', q[0], q[1], b.a);
+    q = at(388, 4.8); add('car', q[0], q[1], b.a + Math.PI);
   });
   for (const [rr] of RING_ROADS.slice(1)) for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4 + .39, rad = rr + (i % 2 ? 4.6 : -4.6);
@@ -2255,12 +2258,12 @@ function updateDriving(dt) {
   v.speed -= v.speed * (throttle ? .12 : .55) * dt; // rolling drag / engine braking
   v.speed = clamp(v.speed, -T.rev, top);
   if (Math.abs(v.speed) < .04 && !throttle) v.speed = 0;
-  const turn = steer * T.grip * clamp(Math.abs(v.speed) / 9, throttle ? .38 : 0, 1) * (v.speed < 0 ? -1 : 1); // can steer out even when stuck/slow
+  const turn = steer * T.grip * clamp(Math.abs(v.speed) / 5.5, throttle ? .38 : 0, 1) * (v.speed < 0 ? -1 : 1); // can steer out even when stuck/slow
   v.yaw = wrapA(v.yaw + turn * dt);
   const px = v.x, pz = v.z;
   moveBody(v, Math.cos(v.yaw) * v.speed * dt, Math.sin(v.yaw) * v.speed * dt);
   const moved = Math.hypot(v.x - px, v.z - pz), want = Math.abs(v.speed) * dt;
-  if (want > .01 && moved < want * .2 && Math.abs(v.speed) > 7) { // hard head-on hit only; sliding along a wall keeps speed so you can steer away
+  if (want > .01 && moved < want * .2 && Math.abs(v.speed) > 4.5) { // hard head-on hit only; sliding along a wall keeps speed so you can steer away
     G.shake = Math.max(G.shake, .3); sfx.tower();
     burst(v.x + Math.cos(v.yaw) * 1.6, .6, v.z + Math.sin(v.yaw) * 1.6, 8, SPARK, 2.4, .1, .4, 8, true);
     v.speed *= .45;
@@ -2748,7 +2751,7 @@ function step(dt) {
 
   updatePlayer(dt);
   { const r = Math.hypot(P.x, P.z);
-    const name = r < 100 ? 'Ghanta Ghar' : DISTRICTS[((Math.round(-Math.atan2(P.z, P.x) / (Math.PI / 4)) % 8) + 8) % 8];
+    const name = r < 140 ? 'Ghanta Ghar' : DISTRICTS[((Math.round(-Math.atan2(P.z, P.x) / (Math.PI / 4)) % 8) + 8) % 8];
     if (name !== G.district) { if (G.district) popup(name.toUpperCase()); G.district = name; } }
   G.flow -= dt;
   if (G.flow <= 0) { G.flow = .4; seedPlayerFlow(P.x, P.z); }
@@ -3384,7 +3387,7 @@ function sky() {
     ambient: mix3([.31, .35, .53], [.64, .54, .53], d), sun: mix3([.2, .24, .38], [.86, .57, .34], d),
     sunDir: unit(mix3([.4, .8, .45], [.9, .42, -.3], d)), fog: mix3([.08, .1, .2], [.62, .43, .37], d),
     top: mix3([.028, .038, .1], [.27, .37, .62], d), horizon: mix3([.11, .13, .24], [.96, .62, .42], d),
-    lamps: lerp(1.35, .3, d), density: .0042
+    lamps: lerp(1.35, .3, d), density: .0026
   };
 }
 function litUniforms(prog, e, flash) {
@@ -3398,7 +3401,7 @@ function litUniforms(prog, e, flash) {
   gl.uniform1f(u.uFogDensity, e.density); gl.uniform1f(u.uLamps, e.lamps);
 }
 // worth drawing: in front of the camera and not lost in the fog
-function seen(x, z, max = 175) {
+function seen(x, z, max = 265) {
   const dx = x - cam.x, dz = z - cam.z;
   return dx * dx + dz * dz < max * max && dx * cam.fx + dz * cam.fz > -5;
 }
@@ -3410,7 +3413,7 @@ function render(dt, t) {
   zoom = lerp(zoom, input.aim && G.state === 'play' ? 1 : 0, Math.min(1, dt * 12));
   const scoped = P.gun === 2 && input.aim && G.state === 'play' && P.hp > 0;
   const fovy = (aspect < 1 ? 1.4 : 1.0) * (1 - zoom * (P.gun === 2 ? .68 : .34));
-  perspective(Pm, fovy, aspect, .15, 850);
+  perspective(Pm, fovy, aspect, .15, 1250);
   lookDir(Vm, cam.x, cam.y, cam.z, cam.fx, cam.fy, cam.fz);
   mul4(VPm, Pm, Vm);
   camR[0] = Vm[0]; camR[1] = Vm[4]; camR[2] = Vm[8];
@@ -3449,7 +3452,7 @@ function render(dt, t) {
   for (const k in SHAPES) SHAPES[k].count = 0;
   sprites.n = 0;
   for (const v of vehicles) {
-    if (!seen(v.x, v.z, 150)) continue;
+    if (!seen(v.x, v.z, 230)) continue;
     drawVehicle(v.parts, v.x, v.z, v.yaw, P.car === v ? t : 0);
     shadow(v.x, v.z, v.kind === 'car' ? 3.4 : 1.8, .5);
     if (v.kind !== 'cycle') glow(v.x + Math.cos(v.yaw) * (v.kind === 'car' ? 2.1 : .7), .7, v.z + Math.sin(v.yaw) * (v.kind === 'car' ? 2.1 : .7), 2.2, .55, .48, .28);
@@ -3494,7 +3497,7 @@ function render(dt, t) {
 
   // glows, smoke and sparks
   const lit = clamp((e.lamps - .3) / 1.05, 0, 1);
-  for (const l of lamps) if (seen(l.x, l.z, 140)) glow(l.x, l.y, l.z, 2.8, .4 * lit, .27 * lit, .12 * lit);
+  for (const l of lamps) if (seen(l.x, l.z, 210)) glow(l.x, l.y, l.z, 2.8, .4 * lit, .27 * lit, .12 * lit);
   for (const b of bulbs) if (seen(b.x, b.z, 85)) { const c = BULB_GLOW[b.c]; glow(b.x, b.y, b.z, .5, c[0] * lit, c[1] * lit, c[2] * lit); }
   for (const p of particles) {
     const a = clamp(p.life / p.max * 1.7, 0, 1);
@@ -3560,22 +3563,22 @@ function watchSpeed(ms) {
 }
 
 /* ---------- minimap: north is up ---------- */
-const MAP_K = 100 / 248;
+const MAP_K = 100 / (WORLD_R + 8);
 const mapCtx = $('map').getContext('2d');
 const mapBase = paint(200, 200, g => {
   const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(100, 100, r, 0, TAU); g.fill(); };
   disc(100, 'rgba(10,13,34,.82)');
   g.strokeStyle = '#4a4d72'; g.lineWidth = STREET_HALF * 2 * MAP_K;
-  for (const b of BAZAARS) { g.beginPath(); g.moveTo(100 + b.cx * 20, 100 + b.cz * 20); g.lineTo(100 + b.cx * 99, 100 + b.cz * 99); g.stroke(); }
+  for (const b of BAZAARS) { g.beginPath(); g.moveTo(100 + b.cx * PLAZA_R * MAP_K, 100 + b.cz * PLAZA_R * MAP_K); g.lineTo(100 + b.cx * 99, 100 + b.cz * 99); g.stroke(); }
   for (const [rr, hh] of RING_ROADS) { g.lineWidth = hh * 2 * MAP_K; g.beginPath(); g.arc(100, 100, rr * MAP_K, 0, TAU); g.stroke(); }
   g.fillStyle = 'rgba(247,238,219,.75)'; g.font = '700 8px sans-serif'; g.textAlign = 'center';
-  DISTRICTS.forEach((name, i) => { const b = BAZAARS[i]; g.fillText(name.toUpperCase(), 100 + b.cx * 88, 100 + b.cz * 88); });
+  DISTRICTS.forEach((name, i) => { const b = BAZAARS[i]; g.fillText(name.toUpperCase(), 100 + b.cx * 76, 100 + b.cz * 76); });
   disc(PLAZA_R * MAP_K, '#4a4d72');
   disc(17 * MAP_K, '#2c5540');
 });
 function drawMap() {
   const g = mapCtx, X = x => 100 + x * MAP_K, Y = z => 100 + z * MAP_K;
-  const inMap = (x, z) => { const d = Math.hypot(x, z), k = d > 96 ? 96 / d : 1; return [X(x * k), Y(z * k)]; };
+  const inMap = (x, z) => { const d = Math.hypot(x, z), k = d > WORLD_R ? WORLD_R / d : 1; return [X(x * k), Y(z * k)]; };
   const dot = (p, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], r, 0, TAU); g.fill(); };
   g.clearRect(0, 0, 200, 200);
   g.drawImage(mapBase, 0, 0);
