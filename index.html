@@ -130,6 +130,8 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 #medBtn svg{fill:#ff6b6b}
 #medBtn b{position:absolute;right:-3px;top:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--paper);font:700 11px/18px var(--body);color:#2a1600;text-shadow:none}
 #medBtn.glow{box-shadow:0 0 0 3px #ff6b6b,0 0 18px #ff6b6b}
+#carBtn{left:calc(var(--safe-l) + 10px);bottom:calc(120px + var(--safe-b));width:64px;height:64px;font:700 13px var(--body);color:var(--lamp);border-color:rgba(255,196,92,.8)}
+#carPrompt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(76px + var(--safe-b));padding:6px 14px;border-radius:8px;background:rgba(10,12,32,.78);border:1.5px solid rgba(255,196,92,.65);font:700 14px var(--body);color:var(--lamp);white-space:nowrap}
 #game.mouse #medBtn::after{content:"H";position:absolute;left:-4px;top:-4px;font:700 11px var(--body);color:#2a1600;background:var(--paper);border-radius:4px;padding:1px 5px;text-shadow:none}
 #game.mouse #bombBtn{bottom:calc(94px + var(--safe-b))}
 #game.mouse #bombBtn::after{content:"G";position:absolute;left:-4px;top:-4px;font:700 11px var(--body);color:#2a1600;background:var(--paper);border-radius:4px;padding:1px 5px;text-shadow:none}
@@ -240,6 +242,8 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
     <button class="round" id="bombBtn" type="button" aria-label="Throw a pomegranate bomb"><svg viewBox="0 0 24 24"><path d="M14 2l1.500 1.500L13.400 5.600A8 8 0 1 1 10.400 5L13 2.500zM9 9a5 5 0 0 0-2 4h2a3 3 0 0 1 1.200-2.400z"/></svg><b id="bombText">2</b></button>
     <button class="round" id="scopeBtn" type="button" aria-label="Scope"><svg viewBox="0 0 24 24"><path d="M11 1h2v4.100A7 7 0 0 1 18.900 11H23v2h-4.100a7 7 0 0 1-5.900 5.900V23h-2v-4.100A7 7 0 0 1 5.100 13H1v-2h4.100A7 7 0 0 1 11 5.100zm1 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3.500a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3z"/></svg></button>
     <button class="round" id="medBtn" type="button" aria-label="Use a first-aid kit"><svg viewBox="0 0 24 24"><path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/></svg><b id="medText">1</b></button>
+    <button class="round" id="carBtn" type="button" aria-label="Enter or exit vehicle" hidden>CAR</button>
+    <div id="carPrompt" hidden></div>
     <button class="round" id="bellBtn" type="button" aria-label="Ring the tower bell"><span><svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2v.600c3 .900 4.600 3.600 4.600 7v4l2 3H3.400l2-3v-4c0-3.400 1.600-6.100 4.600-7V4a2 2 0 0 1 2-2zm-2.500 18h5a2.500 2.500 0 0 1-5 0z"/></svg></span></button>
   </div>
 
@@ -251,12 +255,12 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>Ghanta Ghar: Zombie Night</h1>
       <div class="urdu">Clock Tower</div>
       <p class="tag">3D zombie night in Faisalabad</p>
-      <p class="intro">Zombies are pouring in from all eight bazaars. Complete the missions, or defend the Clock Tower all night.</p>
+      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. Drive cars, bikes and cycles across the whole city, complete the missions, or defend the Clock Tower all night.</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
-        <dt>Phone</dt><dd>Move with your left thumb (push it fully forward to run). Swipe on the right to look around. Fire, bomb, scope, first-aid and bell buttons are on the right. Zombies drop rupees, guns and kits — walk over them to pick them up.</dd>
-        <dt>Computer</dt><dd>WASD + mouse, click to shoot, right-click for scope, G bomb, H first-aid, E bell, R reload, Q switch gun, Shift to run.</dd>
+        <dt>Phone</dt><dd>Move with your left thumb (push it fully forward to run). Swipe on the right to look around. Walk up to a car, bike or cycle and tap the CAR button to drive it; tap again to get out. Fire, bomb, scope, first-aid and bell buttons are on the right.</dd>
+        <dt>Computer</dt><dd>WASD + mouse, click to shoot, right-click for scope, G bomb, H first-aid, E bell, R reload, Q switch gun, Shift to run. Press F near a car, bike or cycle to drive; WASD drives, F gets out.</dd>
       </dl>
       <div class="pair">
         <button class="btn" id="missionsBtn" type="button">Missions</button>
@@ -542,7 +546,11 @@ const Ads = (() => {
 })();
 
 /* ---------- the ground plan (metres, seen from above) ---------- */
-const TOWER_R = 6.2, PLAZA_R = 26, GOLE_R = 55, GOLE_HALF = 5, STREET_HALF = 6, WORLD_R = 96;
+const TOWER_R = 6.2, PLAZA_R = 26, GOLE_R = 55, GOLE_HALF = 5, STREET_HALF = 7.5, WORLD_R = 240;
+// ring roads around the Clock Tower: the old Gole Bazaar ring, then the wide Faisalabad ring roads
+const RING_ROADS = [[GOLE_R, GOLE_HALF], [115, 7.5], [165, 7.5], [215, 7.5]];
+// the city areas you reach down each bazaar road
+const DISTRICTS = ['Railway Station', 'Nishatabad', 'Madina Town', 'Canal Road', 'D Ground', 'Satiana Road', 'Jhang Road', 'Ghulam Muhammad Abad'];
 // Order around the tower: Katchery, Chiniot, Aminpur, Bhawana, Jhang, Montgomery, Karkhana, Rail. -z is north.
 const BAZAARS = [['Rail', 'Rail Bazaar'], ['Katchery', 'Katchery Bazaar'], ['Chiniot', 'Chiniot Bazaar'], ['Aminpur', 'Aminpur Bazaar'],
   ['Bhawana', 'Bhawana Bazaar'], ['Jhang', 'Jhang Bazaar'], ['Montgomery', 'Montgomery Bazaar'], ['Karkhana', 'Karkhana Bazaar']]
@@ -554,7 +562,7 @@ function isWalkable(x, z, rad, props) {
   const r = Math.hypot(x, z);
   if (r < TOWER_R + Math.max(0, rad)) return false;
   if (r <= PLAZA_R - rad) return true;
-  if (Math.abs(r - GOLE_R) <= GOLE_HALF - rad) return true;
+  for (const [rr, hh] of RING_ROADS) if (Math.abs(r - rr) <= hh - rad) return true;
   if (r > WORLD_R - rad) return false;
   for (let i = 0; i < 8; i++) {
     const b = BAZAARS[i];
@@ -574,8 +582,10 @@ function clampWalk(x, z, rad) {
   const P = PLAZA_R - rad;
   if (r <= P) consider(x, z, x, z); else consider(x * P / r, z * P / r, x, z);
   if (near.d > 0) {
-    const ringR = clamp(r, GOLE_R - GOLE_HALF + rad, GOLE_R + GOLE_HALF - rad);
-    consider(x * ringR / r, z * ringR / r, x, z);
+    for (const [rr, hh] of RING_ROADS) {
+      const ringR = clamp(r, rr - hh + rad, rr + hh - rad);
+      consider(x * ringR / r, z * ringR / r, x, z);
+    }
     const h = STREET_HALF - rad;
     for (let i = 0; i < 8; i++) {
       const b = BAZAARS[i];
@@ -619,7 +629,7 @@ function rayWall(ox, oy, oz, dx, dy, dz, from, max) {
 }
 
 /* ---------- flow fields (how zombies find their way) ---------- */
-const CELL = 1.25, GN = Math.ceil(WORLD_R * 2 / CELL), INF = 1e9;
+const CELL = 2, GN = Math.ceil(WORLD_R * 2 / CELL), INF = 1e9;
 const walkGrid = new Uint8Array(GN * GN);
 const cellX = i => -WORLD_R + (i % GN) * CELL + CELL / 2;
 const cellZ = i => -WORLD_R + Math.floor(i / GN) * CELL + CELL / 2;
@@ -1348,6 +1358,24 @@ const CART = [
 for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++)
   CART.push(['ball', -.62 + i * .25, .94 + ((i + j) % 2) * .03, -.36 + j * .24, .23, .23, .23, ['#ff9d2e', '#d93f3f', '#8fc43f', '#f5d442'][Math.floor(i / 2) % 4]]);
 
+const carParts = body => [
+  ['box', 0, .52, 0, 4.1, .62, 1.82, body], ['box', 1.55, .78, 0, 1.1, .34, 1.7, body], ['box', -1.7, .8, 0, .8, .36, 1.72, body],
+  ['box', -.15, 1.12, 0, 2.05, .62, 1.64, '#1c2733', .18], ['box', -.15, 1.46, 0, 2.15, .1, 1.7, body],
+  ['box', 2.06, .58, .58, .08, .2, .42, '#fff3c4', 2.2], ['box', 2.06, .58, -.58, .08, .2, .42, '#fff3c4', 2.2],
+  ['box', -2.06, .62, .58, .08, .18, .42, '#ff3b30', 1.6], ['box', -2.06, .62, -.58, .08, .18, .42, '#ff3b30', 1.6],
+  ['box', 2.02, .34, 0, .18, .3, 1.86, '#222228'], ['box', -2.02, .34, 0, .18, .3, 1.86, '#222228'],
+  ['box', -.15, .92, .84, 1.9, .1, .04, '#e8e2cc', .3], ['box', -.15, .92, -.84, 1.9, .1, .04, '#e8e2cc', .3],
+  ['wheel', 1.35, .36, .82, .72, .72, .24, '#141318'], ['wheel', 1.35, .36, -.82, .72, .72, .24, '#141318'],
+  ['wheel', -1.35, .36, .82, .72, .72, .24, '#141318'], ['wheel', -1.35, .36, -.82, .72, .72, .24, '#141318']
+];
+const CYCLE = [
+  ['wheel', .58, .34, 0, .68, .68, .05, '#1a1a20'], ['wheel', -.58, .34, 0, .68, .68, .05, '#1a1a20'],
+  ['box', .05, .62, 0, 1.05, .06, .06, '#1f9e5a'], ['box', -.18, .48, 0, .7, .05, .05, '#1f9e5a'],
+  ['box', .42, .72, 0, .06, .62, .06, '#8a8a96'], ['box', .46, 1.04, 0, .06, .05, .56, '#222228'],
+  ['box', -.42, .82, 0, .06, .5, .06, '#8a8a96'], ['box', -.46, 1.08, 0, .34, .08, .24, '#3a2418'],
+  ['box', -.62, .78, 0, .3, .05, .34, '#8a8a96'], ['box', .62, .82, 0, .3, .24, .4, '#c9912f'],
+  ['box', 0, .34, .14, .3, .05, .05, '#8a8a96'], ['box', 0, .34, -.14, .3, .05, .05, '#8a8a96']
+];
 function wheel(b, cx, cy, cz, r, width, yaw, col) {
   const [ax, az, bx, bz] = AXES(yaw);
   const p = (a, rad, side) => [cx + ax * Math.cos(a) * rad + bx * side * width / 2, cy + Math.sin(a) * rad, cz + az * Math.cos(a) * rad + bz * side * width / 2];
@@ -1386,7 +1414,14 @@ function annulus(b, r0, r1, y, tile, col, seg = 72) {
 }
 function paintGround() {
   const road = batch('road'), pave = batch('paving'), grass = batch('grass'), flat = batch('white'), stone = batch('plaster');
-  groundQuad(road, [[-140, -140], [140, -140], [140, 140], [-140, 140]], 0, 7, [1, 1, 1]);
+  groundQuad(road, [[-320, -320], [320, -320], [320, 320], [-320, 320]], 0, 7, [1, 1, 1]);
+  for (const [rr, hh] of RING_ROADS) annulus(pave, rr - hh, rr + hh, .015, 4, [1, 1, 1], 128);
+  for (const b of BAZAARS) {
+    const p = (r, s) => [b.cx * r - b.cz * s, b.cz * r + b.cx * s];
+    groundQuad(pave, [p(17, -STREET_HALF), p(WORLD_R, -STREET_HALF), p(WORLD_R, STREET_HALF), p(17, STREET_HALF)], .012, 4, [1, 1, 1]);
+    for (let r = 30; r < WORLD_R - 6; r += 9) // dashed centre line to drive by
+      groundQuad(flat, [p(r, -.18), p(r + 4, -.18), p(r + 4, .18), p(r, .18)], .035, 1, hex('#e8e2cc'));
+  }
   annulus(pave, 0, 10, .02, 4, [1, 1, 1]);
   annulus(grass, 10, 17, .03, 3, [1, 1, 1]);
   lathe(stone, 0, 0, [[10.25, 0], [10.25, .22], [9.95, .22], [9.95, 0]], 48, hex('#c9775c'), 0, 2);
@@ -1463,7 +1498,7 @@ function paintShops() {
   const D = 2.32;
   for (const b of BAZAARS) for (const s of [-1, 1]) {
     const p = s * (STREET_HALF + D);
-    for (let r = PLAZA_R - 1; r < WORLD_R - 1; r += 4.62)
+    for (let r = PLAZA_R - 1; r < 104; r += 4.62)
       tryShop(b.cx * (r + 2.3) - b.cz * p, b.cz * (r + 2.3) + b.cx * p, s * b.cz, -s * b.cx);
   }
   for (const [rad, out] of [[GOLE_R - GOLE_HALF - D, -1], [GOLE_R + GOLE_HALF + D, 1], [PLAZA_R + D, 1]]) {
@@ -1482,7 +1517,7 @@ function paintEnds() {
     archFace(flat, yaw, -(WORLD_R + .44), 0, 0, 7.6, 7.6, hex('#07060a'), 0);
   }
   for (let i = 0; i < 120; i++) { // rooftops further away
-    const a = i / 120 * TAU, r = srand(110, 132), h = srand(9, 21), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const a = i / 120 * TAU, r = srand(WORLD_R + 16, WORLD_R + 46), h = srand(9, 24), x = Math.cos(a) * r, z = Math.sin(a) * r;
     block(wallB, x, h / 2, z, srand(5, 9), h, srand(5, 8), a + Math.PI / 2, hex(spick(['#4a4456', '#3d3a4e', '#554652'])), 0, 5);
     for (let k = 0; k < 3; k++) if (srand() < .5) {
       const rr = r - 4.2, y = srand(3, h - 1.5), da = srand(-.02, .02);
@@ -1499,16 +1534,16 @@ function paintGates() {
     for (const r of [PLAZA_R + 2.6, GOLE_R + GOLE_HALF + 3.2]) {
       const p = (along, side, y) => [b.cx * along - b.cz * side, y, b.cz * along + b.cx * side];
       for (const s of [-1, 1]) {
-        const q = p(r, s * 5.65, 3.4);
+        const q = p(r, s * (STREET_HALF - .35), 3.4);
         block(flat, q[0], q[1], q[2], .45, 6.8, .45, yaw, hex('#b9533a'));
-        const top = p(r, s * 5.65, 6.95);
+        const top = p(r, s * (STREET_HALF - .35), 6.95);
         lathe(flat, top[0], top[2], [[.34, 6.8], [.3, 7.15], [0, 7.45]], 8, hex('#ffd25e'), .3);
         OBSTACLES.push({ x: q[0], z: q[2], r: .32 });
       }
       const c = p(r, 0, 5.3);
-      block(flat, c[0], c[1], c[2], .16, 2.95, 11.1, yaw, hex('#ead6ae'), .12);
-      quad(signs, p(r - .1, -5.4, 3.95), p(r - .1, 5.4, 3.95), p(r - .1, 5.4, 6.65), p(r - .1, -5.4, 6.65), [-b.cx, 0, -b.cz], [1, 1, 1], .62, uv);
-      quad(signs, p(r + .1, 5.4, 3.95), p(r + .1, -5.4, 3.95), p(r + .1, -5.4, 6.65), p(r + .1, 5.4, 6.65), [b.cx, 0, b.cz], [1, 1, 1], .62, uv);
+      block(flat, c[0], c[1], c[2], .16, 2.95, STREET_HALF * 2 + .4, yaw, hex('#ead6ae'), .12);
+      quad(signs, p(r - .1, -7.1, 3.95), p(r - .1, 7.1, 3.95), p(r - .1, 7.1, 6.65), p(r - .1, -7.1, 6.65), [-b.cx, 0, -b.cz], [1, 1, 1], .62, uv);
+      quad(signs, p(r + .1, 7.1, 3.95), p(r + .1, -7.1, 3.95), p(r + .1, -7.1, 6.65), p(r + .1, 7.1, 6.65), [b.cx, 0, b.cz], [1, 1, 1], .62, uv);
     }
   });
 }
@@ -1526,12 +1561,12 @@ function paintStreetLife() {
   const ribbon = (p, q, col) => quad(flat, p, q, [q[0], q[1] + .035, q[2]], [p[0], p[1] + .035, p[2]], [0, 1, 0], col);
   BAZAARS.forEach((b, i) => {
     const p = (r, s, y = 0) => [b.cx * r - b.cz * s, y, b.cz * r + b.cx * s];
-    [[34, 1], [46, -1], [69, 1], [83, -1]].forEach(([r, s]) => { const q = p(r, s * (STREET_HALF - .45)); lampPost(q[0], q[2]); });
+    [[34, 1], [46, -1], [69, 1], [83, -1], [108, 1], [138, -1], [172, 1], [205, -1], [230, 1]].forEach(([r, s]) => { const q = p(r, s * (STREET_HALF - .45)); lampPost(q[0], q[2]); });
     const m = b.a - Math.PI / 8, ringR = GOLE_R + (i % 2 ? 1 : -1) * (GOLE_HALF - .45);
     lampPost(Math.cos(m) * ringR, Math.sin(m) * ringR);
     if (i % 2 === 0) lampPost(Math.cos(m) * 24.6, Math.sin(m) * 24.6);
-    const sag = (r, t, y) => p(r, -6.3 + 12.6 * t, y - Math.sin(t * Math.PI) * .65);
-    for (const r of [33, 43, 73]) for (let k = 0; k <= 12; k++) {
+    const sag = (r, t, y) => p(r, -7.8 + 15.6 * t, y - Math.sin(t * Math.PI) * .65);
+    for (const r of [33, 43, 73, 118, 168, 218]) for (let k = 0; k <= 12; k++) {
       const q = sag(r, k / 12, 5.7);
       if (k < 12) ribbon(q, sag(r, (k + 1) / 12, 5.7), hex('#171318'));
       if (k % 12) {
@@ -1540,17 +1575,17 @@ function paintStreetLife() {
         bulbs.push({ x: q[0], y: q[1] - .1, z: q[2], c });
       }
     }
-    for (const r of [38, 66, 87]) for (let k = 0; k < 14; k++) {
+    for (const r of [38, 66, 87, 128, 188]) for (let k = 0; k < 14; k++) {
       const a = sag(r, k / 14, 5.1), c = sag(r, (k + 1) / 14, 5.1), col = hex(['#1f9e5a', '#f7eedb', '#ff4f7b', '#ffc45c'][k % 4]);
       ribbon(a, c, hex('#171318'));
       const tip = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 - .48, (a[2] + c[2]) / 2];
       for (const v of [a, c, tip]) push(flat, v, [-b.cx, .3, -b.cz], 0, 0, col, .12);
     }
     for (let k = 0; k < 9; k++) { // the tangle of electric wires
-      const r = srand(30, 90);
-      ribbon(p(r, -6.2, srand(6.2, 8)), p(r + srand(-4, 4), 6.2, srand(6.2, 8)), hex('#0d0b10'));
+      const r = srand(30, 232);
+      ribbon(p(r, -7.7, srand(6.2, 8)), p(r + srand(-4, 4), 7.7, srand(6.2, 8)), hex('#0d0b10'));
     }
-    [[37, -1], [61, 1], [77, -1], [90, 1]].forEach(([r, s], k) => {
+    [[37, -1], [61, 1], [77, -1], [90, 1], [124, -1], [152, 1], [196, -1], [226, 1]].forEach(([r, s], k) => {
       if ((i + k) % 4 === 3) return;
       const q = p(r + srand(-2, 2), s * (STREET_HALF - 1.05)), kind = (i + k) % 3;
       parkVehicle([RICKSHAW, MOTORBIKE, CART][kind], q[0], q[2], b.a + (srand() < .5 ? 0 : Math.PI) + srand(-.1, .1));
@@ -1563,7 +1598,7 @@ function paintLightmap() {
     rect(g, 0, 0, 512, 512, '#000');
     g.globalCompositeOperation = 'lighter';
     const pool = (x, z, rad, rgb, a) => {
-      const px = (x / 220 + .5) * 512, pz = (z / 220 + .5) * 512, pr = rad / 220 * 512;
+      const px = (x / 540 + .5) * 512, pz = (z / 540 + .5) * 512, pr = rad / 540 * 512;
       const gr = g.createRadialGradient(px, pz, 0, px, pz, pr);
       gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(.45, `rgba(${rgb},${a * .45})`); gr.addColorStop(1, `rgba(${rgb},0)`);
       g.fillStyle = gr; g.fillRect(px - pr, pz - pr, pr * 2, pr * 2);
@@ -1574,11 +1609,48 @@ function paintLightmap() {
     for (let k = 0; k < 4; k++) pool(Math.cos(k * Math.PI / 2 + Math.PI / 4) * 8, Math.sin(k * Math.PI / 2 + Math.PI / 4) * 8, 7, '255,200,150', .5);
   });
 }
+function paintCity() { // houses and blocks of greater Faisalabad, between the roads
+  const wallB = batch('plaster'), flat = batch('white');
+  for (let r = 36; r < WORLD_R - 4; r += 10.5) {
+    const n = Math.max(10, Math.floor(TAU * r / 10.5));
+    for (let i = 0; i < n; i++) {
+      const a = (i + (Math.round(r) % 2) * .5) / n * TAU + srand(-.012, .012);
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, w = srand(6.5, 9), d = srand(6.5, 9);
+      const yaw = a + Math.PI / 2, [ax, az, bx, bz] = AXES(yaw);
+      let clear = true;
+      for (const lx of [-.5, 0, .5]) for (const lz of [-.5, 0, .5])
+        if (isWalkable(x + ax * lx * w + bx * lz * d, z + az * lx * w + bz * lz * d, -.01)) clear = false;
+      if (r < 112 && BAZAARS.some(b => x * b.cx + z * b.cz > 0 && Math.abs(-x * b.cz + z * b.cx) < 17)) continue;
+      if (Math.abs(r - GOLE_R) < 14) continue;
+      if (!clear || srand() < .14) continue;
+      const h = srand(7, r > 150 ? 22 : 15);
+      const tint = hex(spick(['#b8a58e', '#a08a76', '#8d9ab0', '#b7945c', '#98a99d', '#c2b096', '#9a7d8c']));
+      block(wallB, x, h / 2, z, w, h, d, yaw, tint, 0, 4.5);
+      block(flat, x, h + .18, z, w + .3, .36, d + .3, yaw, hex('#4a3a40'));
+      if (srand() < .5) { const t = [x + srand(-2, 2), z + srand(-2, 2)];
+        lathe(flat, t[0], t[1], [[.7, h + .3], [.7, h + 1.4], [.28, h + 1.6], [0, h + 1.6]], 8, hex(spick(['#2f4f7a', '#222026', '#35608f']))); }
+      for (let k = 0; k < 4; k++) if (srand() < .55) { // lit windows facing the nearest road side
+        const lx = srand(-w / 3, w / 3), y = srand(2, h - 1.2), sd = srand() < .5 ? 1 : -1;
+        const wx = x + ax * lx + bx * sd * (d / 2 + .04), wz = z + az * lx + bz * sd * (d / 2 + .04);
+        block(flat, wx, y, wz, .85, 1.15, .08, yaw, hex('#ffcc73'), 1.05);
+      }
+    }
+  }
+  // ring-road lamps
+  for (const [rr, hh] of RING_ROADS.slice(1)) {
+    const n = Math.floor(TAU * rr / 34);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + .1, rad = rr + (i % 2 ? 1 : -1) * (hh - .5);
+      lampPost(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+  }
+}
 function buildWorld() {
   seed = 1905;
   buildTower();
   paintGround();
   paintShops();
+  paintCity();
   paintEnds();
   paintGates();
   paintStreetLife();
@@ -1752,7 +1824,7 @@ function put(shape, f, x, y, z, sx, sy, sz, col, e = 0) {
 }
 
 /* ---------- one body, many looks ---------- */
-const POSE = { x: 0, y: 0, z: 0, yaw: 0, legYaw: 0, fall: 0, phase: 0, stride: 0, lean: 0, headPitch: 0, headRoll: 0, armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], ik: null };
+const POSE = { x: 0, y: 0, z: 0, yaw: 0, legYaw: 0, fall: 0, phase: 0, stride: 0, lean: 0, headPitch: 0, headRoll: 0, armL: [0, 0, 0, 0], armR: [0, 0, 0, 0], ik: null, sit: 0 };
 const arm = (a, yaw, swing, elbow, out) => { a[0] = yaw; a[1] = swing; a[2] = elbow; a[3] = out; };
 const [ANK, WR] = [mkFrame(), mkFrame()];
 const EYE_WHITE = hex('#ebe7de'), IRIS = hex('#241610');
@@ -1786,8 +1858,11 @@ function figure(p, L) {
   const lb = 1 + (b - 1) * .75, tb = 1 + (b - 1) * .8, ab = 1 + (b - 1) * .85, loose = L.loose ? 1.3 : 1;
   // gait: the lower foot stands on the ground, so the hips dip as the legs open
   const leg = ph => { const h = Math.sin(ph) * p.stride, k = -Math.max(0, Math.cos(ph)) * p.stride * 1.25; return [h, k, .43 * Math.cos(h) + .41 * Math.cos(h + k) + .085]; };
-  const LA = leg(p.phase), LB = leg(p.phase + Math.PI);
-  const hipY = (.925 + (Math.max(LA[2], LB[2]) - .925) * .5) * s;
+  const LA = p.sit === 2 ? [1.25 + Math.sin(p.phase) * .42, -1.25 + Math.cos(p.phase) * .35, .55]
+      : p.sit ? [1.25, -1.3, .55] : leg(p.phase),
+    LB = p.sit === 2 ? [1.25 - Math.sin(p.phase) * .42, -1.25 - Math.cos(p.phase) * .35, .55]
+      : p.sit ? [1.25, -1.3, .55] : leg(p.phase + Math.PI);
+  const hipY = (p.sit ? .98 : .925 + (Math.max(LA[2], LB[2]) - .925) * .5) * s;
   root(R0, p.x, p.y, p.z, p.yaw);
   pitch(R0, p.fall);
   child(R1, R0, 0, 0, 0);
@@ -1994,6 +2069,16 @@ function reachFor(g, sz, out) { // the wrist stops a hand's breadth short of wha
   out[0] = g[0] - dx / l * .05; out[1] = g[1] - dy / l * .05; out[2] = g[2] - dz / l * .05;
 }
 function drawPlayer(P) {
+  if (P.car && P.car.kind !== 'car') { // riding a bike or cycle: seated, hands on the handlebar
+    POSE.x = P.x - Math.cos(P.body) * .18; POSE.z = P.z - Math.sin(P.body) * .18; POSE.yaw = P.body; POSE.legYaw = P.body;
+    POSE.fall = 0; POSE.y = P.car.kind === 'bike' ? .12 : .18; POSE.phase = 0; POSE.stride = 0; POSE.lean = .22;
+    POSE.headPitch = 0; POSE.headRoll = 0; POSE.sit = P.car.kind === 'cycle' ? 2 : 1; POSE.ik = null; POSE.phase = P.phase;
+    arm(POSE.armL, 0, .95, .3, .12); arm(POSE.armR, 0, .95, .3, -.12);
+    glowAdd = .12;
+    figure(POSE, PLAYER_LOOK);
+    glowAdd = 0; POSE.sit = 0;
+    return;
+  }
   const reload = P.reloading > 0 ? Math.sin(clamp(1 - P.reloading / P.reloadTime, 0, 1) * Math.PI) : 0;
   POSE.x = P.x; POSE.z = P.z; POSE.yaw = P.body; POSE.legYaw = P.legs;
   POSE.fall = P.fallen > 0 ? Math.min(1, P.fallen / .55) ** 2 * 1.5 : 0;
@@ -2089,6 +2174,91 @@ function drawVehicle(parts, x, z, yaw, t) {
     else put('ball', VEH, px, py, pz, l, h, w, col, e || 0);
   }
 }
+/* ---------- drivable vehicles: cars, bikes and cycles, GTA style ---------- */
+const VEHICLE_TYPES = {
+  car:   { name: 'Car',   accel: 13, max: 27, boost: 35, rev: 9,  grip: 1.55, wall: 1.15, runOver: 4, dmg: 420 },
+  bike:  { name: 'Bike',  accel: 17, max: 31, boost: 40, rev: 7,  grip: 2.1,  wall: .55,  runOver: 5, dmg: 300 },
+  cycle: { name: 'Cycle', accel: 7,  max: 11, boost: 14, rev: 4,  grip: 2.4,  wall: .45,  runOver: 7, dmg: 120 }
+};
+const CAR_COLOURS = ['#c22f3d', '#2f6fd1', '#e8e4da', '#f0a531', '#2f9d5b', '#8a56b8', '#22262e', '#19a99a'];
+const vehicles = [];
+function resetVehicles() {
+  vehicles.length = 0;
+  const add = (kind, x, z, yaw) => vehicles.push({ kind, x, z, yaw, speed: 0, wall: VEHICLE_TYPES[kind].wall,
+    parts: kind === 'car' ? carParts(CAR_COLOURS[vehicles.length % CAR_COLOURS.length]) : kind === 'bike' ? MOTORBIKE : CYCLE, home: [x, z, yaw] });
+  BAZAARS.forEach((b, i) => {
+    const at = (r, side) => [b.cx * r - b.cz * side, b.cz * r + b.cx * side];
+    let q = at(40, 4.6); add('car', q[0], q[1], b.a + (i % 2 ? Math.PI : 0));
+    q = at(84, -4.8); add(i % 2 ? 'bike' : 'car', q[0], q[1], b.a);
+    q = at(132, 4.8); add('car', q[0], q[1], b.a + Math.PI);
+    q = at(188, -4.8); add(i % 3 ? 'car' : 'bike', q[0], q[1], b.a);
+    q = at(34, -5.6); add('cycle', q[0], q[1], b.a);
+    q = at(104, 5.8); add(i % 2 ? 'cycle' : 'bike', q[0], q[1], b.a + Math.PI);
+  });
+  for (const [rr] of RING_ROADS.slice(1)) for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4 + .39, rad = rr + (i % 2 ? 4.6 : -4.6);
+    add(i % 3 === 2 ? 'bike' : 'car', Math.cos(a) * rad, Math.sin(a) * rad, a + Math.PI / 2);
+  }
+  // one of each near the tower so driving starts right away
+  add('car', 13, 15, -Math.PI / 2); add('bike', -14, 13, Math.PI / 2); add('cycle', 16, -9, Math.PI);
+}
+function nearestVehicle() {
+  let best = null, bd = 3.6;
+  for (const v of vehicles) { const d = Math.hypot(v.x - P.x, v.z - P.z); if (d < bd) { bd = d; best = v; } }
+  return best;
+}
+function toggleVehicle() {
+  if (G.state !== 'play' || P.hp <= 0) return;
+  if (P.car) {
+    if (Math.abs(P.car.speed) > 2.5) { popup('SLOW DOWN FIRST'); return; }
+    const v = P.car, side = [-Math.sin(v.yaw), Math.cos(v.yaw)];
+    for (const sd of [1, -1]) {
+      const x = v.x + side[0] * sd * 2.1, z = v.z + side[1] * sd * 2.1;
+      if (isWalkable(x, z, .45, true)) { P.x = x; P.z = z; break; }
+    }
+    P.car = null; P.stride = 0;
+    popup('ON FOOT');
+    sfx.pickup();
+    return;
+  }
+  const v = nearestVehicle();
+  if (!v) return;
+  P.car = v; v.speed = 0;
+  P.x = v.x; P.z = v.z; P.yaw = P.body = P.legs = v.yaw; P.pitch = .02; P.stride = 0;
+  input.fire = input.aim = false;
+  popup('DRIVING ' + VEHICLE_TYPES[v.kind].name.toUpperCase());
+  banner(VEHICLE_TYPES[v.kind].name, touchDevice ? 'Left thumb drives — tap CAR to get out' : 'WASD drives, Shift boosts, F gets out');
+  sfx.horn();
+}
+function updateDriving(dt) {
+  const v = P.car, T = VEHICLE_TYPES[v.kind];
+  const throttle = input.y, steer = input.x;
+  const top = input.sprint || touchDevice && throttle > .95 ? T.boost : T.max;
+  if (throttle > .05) v.speed += T.accel * throttle * dt * (v.speed < 0 ? 2.2 : 1);
+  else if (throttle < -.05) v.speed += (v.speed > .5 ? -T.accel * 1.7 : -T.accel * .55) * -throttle * dt;
+  v.speed -= v.speed * (throttle ? .12 : .55) * dt; // rolling drag / engine braking
+  v.speed = clamp(v.speed, -T.rev, top);
+  if (Math.abs(v.speed) < .04 && !throttle) v.speed = 0;
+  const turn = steer * T.grip * clamp(Math.abs(v.speed) / 9, 0, 1) * (v.speed < 0 ? -1 : 1);
+  v.yaw = wrapA(v.yaw + turn * dt);
+  const px = v.x, pz = v.z;
+  moveBody(v, Math.cos(v.yaw) * v.speed * dt, Math.sin(v.yaw) * v.speed * dt);
+  const moved = Math.hypot(v.x - px, v.z - pz), want = Math.abs(v.speed) * dt;
+  if (want > .01 && moved < want * .45 && Math.abs(v.speed) > 5) { // hit a wall or shopfront
+    G.shake = Math.max(G.shake, .3); sfx.tower();
+    burst(v.x + Math.cos(v.yaw) * 1.6, .6, v.z + Math.sin(v.yaw) * 1.6, 8, SPARK, 2.4, .1, .4, 8, true);
+    v.speed *= .25;
+  } else if (want > .01 && moved < want * .45) v.speed *= .5;
+  P.x = v.x; P.z = v.z; P.yaw = P.body = P.legs = v.yaw; P.stride = 0; P.phase = v.kind === 'cycle' ? P.phase + v.speed * dt * 1.6 : 0;
+  if (Math.abs(v.speed) > T.runOver) for (const z of zombies) { // run them over
+    if (z.dead > 0 || z.rise < 1) continue;
+    const rr = v.kind === 'car' ? 2.3 : 1.5;
+    if (Math.hypot(z.x - v.x, z.z - v.z) < rr + ZTYPES[z.type].r)
+      damageZombie(z, T.dmg * clamp(Math.abs(v.speed) / T.max, .35, 1.2), false, z.x, 1, z.z);
+  }
+  if (Math.abs(v.speed) > 6 && Math.random() < dt * 22)
+    burst(v.x - Math.cos(v.yaw) * 1.6, .15, v.z - Math.sin(v.yaw) * 1.6, 1, DUST, .8, .35, .7, 0);
+}
 function drawPickup(p, t) {
   root(AUX, p.x, .62 + Math.sin(t * 3 + p.x) * .1, p.z, t * 2);
   if (p.kind === 'med') {
@@ -2155,7 +2325,7 @@ function resetNight() {
   P.ammo = [30, 6, 5, 0, 0, 0];
   zombies.length = pickups.length = spits.length = particles.length = tracers.length = nums.length = bombs.length = cash.length = rockets.length = 0;
   if (save.ak) { P.special = P.gun = 3; P.ammo[3] = GUNS[3].mag; P.reserve = GUNS[3].total - GUNS[3].mag; G.gunDropped = true; }
-  taken = {}; rickshaw = null; target = null; cam.k = 1;
+  taken = {}; rickshaw = null; target = null; cam.k = 1; P.car = null; resetVehicles(); G.district = '';
   G.reviveOffered = 0; P.safe = 0;
   dressPlayer();
 }
@@ -2267,11 +2437,11 @@ function landBlow(z) {
 }
 function hurtPlayer(dmg, fromX, fromZ) {
   if (P.hp <= 0 || G.won || P.safe > 0) return;
-  P.hp -= dmg * G.ease * (G.ms && G.ms.hurt || 1); P.sinceHurt = 0; P.flash = .12;
+  P.hp -= dmg * G.ease * (G.ms && G.ms.hurt || 1) * (P.car ? (P.car.kind === 'car' ? .3 : .65) : 1); P.sinceHurt = 0; P.flash = .12;
   G.hurt = 1; G.hurtAngle = wrapA(Math.atan2(fromZ - P.z, fromX - P.x) - P.yaw);
   G.shake = Math.max(G.shake, .2);
   sfx.hurt();
-  if (P.hp <= 0) { P.hp = 0; P.fallen = .001; G.over = 2; }
+  if (P.hp <= 0) { P.hp = 0; P.fallen = .001; G.over = 2; P.car = null; }
 }
 function hurtTower(dmg, z) {
   if (G.tower <= 0 || G.won || G.hunt || P.safe > 0) return;
@@ -2511,6 +2681,7 @@ function updatePlayer(dt) {
   P.sinceHurt += dt;
   if (P.sinceHurt > (mods.regen > 1 ? 2.5 : 4) && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + 6 * mods.regen * dt);
 
+  if (P.car) { updateDriving(dt); return; }
   let mx = input.x, my = input.y;
   const len = Math.hypot(mx, my);
   if (len > 1) { mx /= len; my /= len; }
@@ -2519,6 +2690,10 @@ function updatePlayer(dt) {
   const c = Math.cos(P.yaw), s = Math.sin(P.yaw), px = P.x, pz = P.z;
   moveBody(P, (c * my - s * mx) * speed * dt, (s * my + c * mx) * speed * dt);
 
+  for (const v of vehicles) { // do not walk through parked vehicles
+    const dx = P.x - v.x, dz = P.z - v.z, m = (v.kind === 'car' ? 1.75 : .8), d2 = dx * dx + dz * dz;
+    if (d2 > .001 && d2 < m * m) { const d = Math.sqrt(d2), q = clampWalk(v.x + dx / d * m, v.z + dz / d * m, P.wall); P.x = q.x; P.z = q.z; }
+  }
   const went = Math.hypot(P.x - px, P.z - pz) / Math.max(dt, .001);
   P.body = angleLerp(P.body, P.yaw, Math.min(1, dt * 22));
   let legs = P.body, back = 1;
@@ -2555,12 +2730,15 @@ function step(dt) {
   if (G.won) { G.winT += dt; if (G.winT > (G.mode === 'mission' ? 2.4 : 3.2)) { finishNight(true); return; } }
 
   updatePlayer(dt);
+  { const r = Math.hypot(P.x, P.z);
+    const name = r < 100 ? 'Ghanta Ghar' : DISTRICTS[((Math.round(-Math.atan2(P.z, P.x) / (Math.PI / 4)) % 8) + 8) % 8];
+    if (name !== G.district) { if (G.district) popup(name.toUpperCase()); G.district = name; } }
   G.flow -= dt;
   if (G.flow <= 0) { G.flow = .4; seedPlayerFlow(P.x, P.z); }
   target = P.hp > 0 && !G.won ? findTarget() : null;
   const far = target ? Math.hypot(target.z.x - P.x, target.z.z - P.z) : 0;
   const auto = autoFire && target && (P.gun === 1 ? far < 16 : P.gun === 2 ? input.aim : P.gun === 5 ? far > 5 : true);
-  if (!G.won && (input.fire || auto)) fire();
+  if (!G.won && !P.car && (input.fire || auto)) fire();
 
   for (let i = zombies.length - 1; i >= 0; i--) if (!updateZombie(zombies[i], dt)) zombies.splice(i, 1);
   separate();
@@ -2653,7 +2831,8 @@ function finishNight(won) {
 /* ---------- camera over the right shoulder ---------- */
 function aimCamera(dt) {
   const tall = view.clientHeight > view.clientWidth;
-  const back = tall ? 4.5 : 3.9, side = tall ? .5 : .84, lift = tall ? .6 : .46;
+  const back = P.car ? (P.car.kind === 'car' ? 8.2 : 6) : tall ? 4.5 : 3.9,
+    side = P.car ? 0 : tall ? .5 : .84, lift = P.car ? 1.7 : tall ? .6 : .46;
   const c = Math.cos(P.yaw), s = Math.sin(P.yaw), cp = Math.cos(P.pitch), sp = Math.sin(P.pitch);
   cam.fx = c * cp; cam.fy = sp; cam.fz = s * cp;
   if (P.gun === 2 && input.aim && P.hp > 0) { // through the scope: from the hero's own eye
@@ -3188,7 +3367,7 @@ function sky() {
     ambient: mix3([.31, .35, .53], [.64, .54, .53], d), sun: mix3([.2, .24, .38], [.86, .57, .34], d),
     sunDir: unit(mix3([.4, .8, .45], [.9, .42, -.3], d)), fog: mix3([.08, .1, .2], [.62, .43, .37], d),
     top: mix3([.028, .038, .1], [.27, .37, .62], d), horizon: mix3([.11, .13, .24], [.96, .62, .42], d),
-    lamps: lerp(1.35, .3, d), density: .0085
+    lamps: lerp(1.35, .3, d), density: .0042
   };
 }
 function litUniforms(prog, e, flash) {
@@ -3202,7 +3381,7 @@ function litUniforms(prog, e, flash) {
   gl.uniform1f(u.uFogDensity, e.density); gl.uniform1f(u.uLamps, e.lamps);
 }
 // worth drawing: in front of the camera and not lost in the fog
-function seen(x, z, max = 95) {
+function seen(x, z, max = 175) {
   const dx = x - cam.x, dz = z - cam.z;
   return dx * dx + dz * dz < max * max && dx * cam.fx + dz * cam.fz > -5;
 }
@@ -3214,7 +3393,7 @@ function render(dt, t) {
   zoom = lerp(zoom, input.aim && G.state === 'play' ? 1 : 0, Math.min(1, dt * 12));
   const scoped = P.gun === 2 && input.aim && G.state === 'play' && P.hp > 0;
   const fovy = (aspect < 1 ? 1.4 : 1.0) * (1 - zoom * (P.gun === 2 ? .68 : .34));
-  perspective(Pm, fovy, aspect, .15, 450);
+  perspective(Pm, fovy, aspect, .15, 850);
   lookDir(Vm, cam.x, cam.y, cam.z, cam.fx, cam.fy, cam.fz);
   mul4(VPm, Pm, Vm);
   camR[0] = Vm[0]; camR[1] = Vm[4]; camR[2] = Vm[8];
@@ -3252,8 +3431,14 @@ function render(dt, t) {
   // everyone and everything that moves
   for (const k in SHAPES) SHAPES[k].count = 0;
   sprites.n = 0;
+  for (const v of vehicles) {
+    if (!seen(v.x, v.z, 150)) continue;
+    drawVehicle(v.parts, v.x, v.z, v.yaw, P.car === v ? t : 0);
+    shadow(v.x, v.z, v.kind === 'car' ? 3.4 : 1.8, .5);
+    if (v.kind !== 'cycle') glow(v.x + Math.cos(v.yaw) * (v.kind === 'car' ? 2.1 : .7), .7, v.z + Math.sin(v.yaw) * (v.kind === 'car' ? 2.1 : .7), 2.2, .55, .48, .28);
+  }
   shadow(P.x, P.z, 1.15, .55);
-  if (!scoped) drawPlayer(P);
+  if (!scoped && !(P.car && P.car.kind === 'car')) drawPlayer(P);
   else { muzzle[0] = cam.x + cam.fx; muzzle[1] = cam.y + cam.fy - .25; muzzle[2] = cam.z + cam.fz; }
   for (const z of zombies) {
     if (!seen(z.x, z.z)) continue;
@@ -3292,8 +3477,8 @@ function render(dt, t) {
 
   // glows, smoke and sparks
   const lit = clamp((e.lamps - .3) / 1.05, 0, 1);
-  for (const l of lamps) if (seen(l.x, l.z, 85)) glow(l.x, l.y, l.z, 2.8, .4 * lit, .27 * lit, .12 * lit);
-  for (const b of bulbs) if (seen(b.x, b.z, 55)) { const c = BULB_GLOW[b.c]; glow(b.x, b.y, b.z, .5, c[0] * lit, c[1] * lit, c[2] * lit); }
+  for (const l of lamps) if (seen(l.x, l.z, 140)) glow(l.x, l.y, l.z, 2.8, .4 * lit, .27 * lit, .12 * lit);
+  for (const b of bulbs) if (seen(b.x, b.z, 85)) { const c = BULB_GLOW[b.c]; glow(b.x, b.y, b.z, .5, c[0] * lit, c[1] * lit, c[2] * lit); }
   for (const p of particles) {
     const a = clamp(p.life / p.max * 1.7, 0, 1);
     if (p.add) glow(p.x, p.y, p.z, p.size * 1.8, p.col[0] * a, p.col[1] * a, p.col[2] * a);
@@ -3358,21 +3543,22 @@ function watchSpeed(ms) {
 }
 
 /* ---------- minimap: north is up ---------- */
-const MAP_K = 100 / 78;
+const MAP_K = 100 / 248;
 const mapCtx = $('map').getContext('2d');
 const mapBase = paint(200, 200, g => {
   const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(100, 100, r, 0, TAU); g.fill(); };
   disc(100, 'rgba(10,13,34,.82)');
   g.strokeStyle = '#4a4d72'; g.lineWidth = STREET_HALF * 2 * MAP_K;
   for (const b of BAZAARS) { g.beginPath(); g.moveTo(100 + b.cx * 20, 100 + b.cz * 20); g.lineTo(100 + b.cx * 99, 100 + b.cz * 99); g.stroke(); }
-  g.lineWidth = GOLE_HALF * 2 * MAP_K;
-  g.beginPath(); g.arc(100, 100, GOLE_R * MAP_K, 0, TAU); g.stroke();
+  for (const [rr, hh] of RING_ROADS) { g.lineWidth = hh * 2 * MAP_K; g.beginPath(); g.arc(100, 100, rr * MAP_K, 0, TAU); g.stroke(); }
+  g.fillStyle = 'rgba(247,238,219,.75)'; g.font = '700 8px sans-serif'; g.textAlign = 'center';
+  DISTRICTS.forEach((name, i) => { const b = BAZAARS[i]; g.fillText(name.toUpperCase(), 100 + b.cx * 88, 100 + b.cz * 88); });
   disc(PLAZA_R * MAP_K, '#4a4d72');
   disc(17 * MAP_K, '#2c5540');
 });
 function drawMap() {
   const g = mapCtx, X = x => 100 + x * MAP_K, Y = z => 100 + z * MAP_K;
-  const inMap = (x, z) => { const d = Math.hypot(x, z), k = d > 74 ? 74 / d : 1; return [X(x * k), Y(z * k)]; };
+  const inMap = (x, z) => { const d = Math.hypot(x, z), k = d > 96 ? 96 / d : 1; return [X(x * k), Y(z * k)]; };
   const dot = (p, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], r, 0, TAU); g.fill(); };
   g.clearRect(0, 0, 200, 200);
   g.drawImage(mapBase, 0, 0);
@@ -3382,6 +3568,7 @@ function drawMap() {
   for (const z of zombies) if (!z.dead) dot(inMap(z.x, z.z), z.type === 'boss' ? 9 : z.type === 'pehlwan' ? 5.5 : 3.6, z.type === 'boss' ? '#d05bff' : '#ff4b55');
   for (const p of pickups) dot(inMap(p.x, p.z), 3.5, '#8fe06a');
   if (rickshaw) dot(inMap(rickshaw.x, rickshaw.z), 6, '#19e0c5');
+  for (const v of vehicles) dot(inMap(v.x, v.z), v.kind === 'car' ? 3.4 : 2.4, P.car === v ? '#ffffff' : '#ffc45c');
   if (G.mode === 'mission' && G.ms && !G.won) {
     const mark = (p, c) => { const [x, y] = inMap(p.x, p.z); g.fillStyle = c; g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x + 8, y); g.lineTo(x, y + 10); g.lineTo(x - 8, y); g.closePath(); g.fill(); };
     for (const i of G.ms.items || []) if (!i.got) mark(i, '#ffc45c');
@@ -3455,6 +3642,12 @@ function updateHud() {
   hudSet('charge', G.charge.toFixed(2), v => { $('bellBtn').style.setProperty('--charge', v); });
   hudSet('ready', G.charge >= 1, v => { $('bellBtn').classList.toggle('ready', v); });
   hudSet('on', !!target, v => { $('cross').classList.toggle('on', v); });
+  { const near = !P.car && G.state === 'play' ? nearestVehicle() : null;
+    const label = P.car ? VEHICLE_TYPES[P.car.kind].name + ' · ' + Math.round(Math.abs(P.car.speed) * 3.6) + ' km/h · ' + (touchDevice ? 'tap CAR to get out' : 'F to get out')
+      : near ? (touchDevice ? 'Tap CAR to drive the ' : 'Press F to drive the ') + VEHICLE_TYPES[near.kind].name : '';
+    hudSet('carPrompt', label, v => { $('carPrompt').hidden = !v; $('carPrompt').textContent = v; });
+    hudSet('carBtn', !!(P.car || near), v => { $('carBtn').hidden = !v; });
+    hudSet('carBtnText', P.car ? 'OUT' : 'CAR', v => { $('carBtn').textContent = v; }); }
   hudSet('gap', Math.round([6, 15, 3, 7, 9, 12][P.gun] + P.stride * 9 + P.kick * 6), v => { $('cross').style.setProperty('--gap', v + 'px'); });
   hudSet('mark', G.hit > 0 ? (G.hitHead ? 2 : 1) : 0, v => { const m = $('hitmark'); m.style.opacity = v ? 1 : 0; m.style.color = v === 2 ? '#ff5a5a' : '#fff'; });
   hudSet('hurt', G.hurt.toFixed(1), v => { $('hurtdir').style.opacity = v; });
@@ -3802,6 +3995,7 @@ tapButton('bellBtn', ringBell);
 tapButton('bombBtn', throwBomb);
 tapButton('medBtn', useKit);
 tapButton('scopeBtn', () => { if (G.state === 'play') input.aim = !input.aim; });
+tapButton('carBtn', toggleVehicle);
 
 // keyboard
 function readKeys() {
@@ -3822,6 +4016,7 @@ window.addEventListener('keydown', e => {
   else if (/^Digit[123]$/.test(e.code)) setGun(Number(e.code[5]) - 1);
   else if (e.code === 'KeyG') throwBomb();
   else if (e.code === 'KeyH') useKit();
+  else if (e.code === 'KeyF') toggleVehicle();
   else if (e.code === 'KeyE' || e.code === 'Space') ringBell();
 });
 window.addEventListener('keyup', e => { if (keys.delete(e.code)) readKeys(); });
