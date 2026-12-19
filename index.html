@@ -277,11 +277,11 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>FSD City</h1>
       <div class="urdu">Faisalabad</div>
       <p class="tag">Open city missions in Faisalabad</p>
-      <p class="intro">UPDATE v8 — FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
+      <p class="intro">UPDATE v9 — CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
-        <dt>Phone</dt><dd>Move with your left thumb (push it fully forward to run). Swipe on the right to look around. Tap the big CAR button to get in. Hold GAS to drive, BRAKE to stop/reverse, arrows to steer — or use the left thumb stick. Tap OUT to get out. While driving, HORN scares people, RADIO plays music. The sun button (top right) jumps the clock to day or night. Follow the yellow marker in missions.</dd>
+        <dt>Phone</dt><dd>Move with your left thumb (push it fully forward to run). Swipe on the right to look around. Walk up to a car, bike or cycle — the CAR button appears only when you are next to it; tap it to get in. Hold GAS to drive, BRAKE to stop/reverse, arrows to steer — or use the left thumb stick. Tap OUT to get out. While driving, HORN scares people, RADIO plays music. The sun button (top right) jumps the clock to day or night. Follow the yellow marker in missions.</dd>
         <dt>Computer</dt><dd>WASD + mouse to walk and look, Shift to run, H first-aid. Press F (or click CAR) to get in; W drives, S brakes/reverses, A/D steer, F gets out, B horn, T radio.</dd>
       </dl>
       <div class="pair">
@@ -2379,9 +2379,10 @@ function resetVehicles() {
   add('bike', -2.6, 12.5, Math.PI / 2);
   add('cycle', -0.5, 9.5, Math.PI / 2);
 }
-function nearestVehicle(maxD = 3.6) {
-  let best = null, bd = maxD;
-  for (const v of vehicles) { const d = Math.hypot(v.x - P.x, v.z - P.z); if (d < bd) { bd = d; best = v; } }
+const CAR_ENTER_DIST = 4; // UPDATE v9: CAR button / F only work within 4 m of a vehicle
+function nearestVehicle(maxD = CAR_ENTER_DIST) {
+  let best = null, bd = Infinity;
+  for (const v of vehicles) { const d = Math.hypot(v.x - P.x, v.z - P.z); if (d <= maxD && d < bd) { bd = d; best = v; } }
   return best;
 }
 function toggleVehicle() {
@@ -2399,7 +2400,7 @@ function toggleVehicle() {
     sfx.pickup();
     return;
   }
-  const v = nearestVehicle(20);
+  const v = nearestVehicle(CAR_ENTER_DIST);
   if (!v) { popup('WALK TO A CAR FIRST'); return; }
   P.car = v; v.speed = 0; v.y = 0; v.vy = 0; v.air = false; v.pitchV = 0;
   P.x = v.x; P.z = v.z; P.yaw = P.body = P.legs = v.yaw; P.pitch = .02; P.stride = 0;
@@ -2530,7 +2531,7 @@ function newNight() {
   G.state = 'play';
   seedPlayerFlow(P.x, P.z);
   sfx.chime(2);
-  banner('FSD City — Free Roam', 'Tap CAR, hold GAS. Drive anywhere, earn money, mind the traffic!');
+  banner('FSD City — Free Roam', 'Walk to a vehicle, tap CAR, hold GAS. Drive anywhere, earn money, mind the traffic!');
 }
 
 /* ---------- zombies ---------- */
@@ -4933,11 +4934,11 @@ function updateHud() {
   hudSet('charge', G.charge.toFixed(2), v => { $('bellBtn').style.setProperty('--charge', v); });
   hudSet('ready', G.charge >= 1, v => { $('bellBtn').classList.toggle('ready', v); });
   hudSet('on', !!target, v => { $('cross').classList.toggle('on', v); });
-  { const near = !P.car && G.state === 'play' ? nearestVehicle(20) : null;
+  { const near = !P.car && G.state === 'play' ? nearestVehicle(CAR_ENTER_DIST) : null;
     const label = P.car ? VEHICLE_TYPES[P.car.kind].name + ' · ' + Math.round(Math.abs(P.car.speed) * 3.6) + ' km/h · ' + (touchDevice ? 'hold GAS to drive' : 'W drives, F gets out')
       : near ? (touchDevice ? 'Tap CAR to drive the ' : 'Press F to drive the ') + VEHICLE_TYPES[near.kind].name : '';
     hudSet('carPrompt', label, v => { $('carPrompt').hidden = !v; $('carPrompt').textContent = v; });
-    hudSet('carBtn', G.state === 'play', v => { $('carBtn').hidden = !v; });
+    hudSet('carBtn', G.state === 'play' && (!!P.car || !!near), v => { $('carBtn').hidden = !v; }); // UPDATE v9: hidden unless driving (OUT) or within 4 m of a vehicle
     hudSet('carBtnText', P.car ? 'OUT' : 'CAR', v => { $('carBtn').textContent = v; });
     hudSet('driving', !!P.car && G.state === 'play', v => {
       $('game').classList.toggle('driving', v);
