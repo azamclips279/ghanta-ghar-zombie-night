@@ -149,7 +149,7 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 #game.mouse #bombBtn{bottom:calc(94px + var(--safe-b))}
 #game.mouse #bombBtn::after{content:"G";position:absolute;left:-4px;top:-4px;font:700 11px var(--body);color:#2a1600;background:var(--paper);border-radius:4px;padding:1px 5px;text-shadow:none}
 
-/* UPDATE v11: full map screen */
+/* UPDATE v12: realistic detailed vehicles + full map screen */
 #map{pointer-events:auto;cursor:pointer}
 .map-btn{width:auto;min-width:52px;padding:0 8px;font:800 13px var(--body);color:var(--lamp)}
 #fullMapScreen{z-index:40;background:rgba(5,7,18,.88);padding:10px;touch-action:none}
@@ -300,7 +300,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>FSD City</h1>
       <div class="urdu">Faisalabad</div>
       <p class="tag">Open city missions in Faisalabad</p>
-      <p class="intro">UPDATE v11 — Full MAP screen! Tap MAP (or the minimap) to pause and see the whole city: roads, districts, you, mission marker and police. Pinch or use + / − to zoom, drag to look around, tap the map to close. Missions are strictly step by step: finish Mission 1 to unlock Mission 2, and so on through all 32 missions (story, side jobs, then city). Locked missions are grey with a lock. CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
+      <p class="intro">UPDATE v12 — Realistic detailed cars and bikes, promo style: sculpted sports body, glass cabin, LED lights, alloy wheels, reflections, detailed motorbike! Full MAP screen! Tap MAP (or the minimap) to pause and see the whole city: roads, districts, you, mission marker and police. Pinch or use + / − to zoom, drag to look around, tap the map to close. Missions are strictly step by step: finish Mission 1 to unlock Mission 2, and so on through all 32 missions (story, side jobs, then city). Locked missions are grey with a lock. CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
@@ -1072,6 +1072,65 @@ const SHAPES = {
   dome: spin([[.5, 0], [.47, .2], [.36, .37], [.2, .47], [0, .5]], 10),
   disc: spin([[.5, -.5], [.5, .5], [0, .5]], 10)
 };
+/* UPDATE v12: sculpted vehicle shells (unit shapes, x forward, y up, z right).
+   A loft joins rounded cross-sections along x, so a car body gets a low nose,
+   wide hips and a tapered tail instead of being stacked boxes. */
+function loftShape(sections) {
+  return meshFrom(b => {
+    const ring = ([x, hw, yb, yt]) => {
+      const ym = yb + (yt - yb) * .55;
+      return [[x, yb, -hw * .82], [x, ym, -hw], [x, yt, -hw * .86], [x, yt + .045, -hw * .42],
+              [x, yt + .045, hw * .42], [x, yt, hw * .86], [x, ym, hw], [x, yb, hw * .82]];
+    };
+    const rings = sections.map(ring);
+    const face = (a, c, d, e) => {
+      const u = [c[0]-a[0], c[1]-a[1], c[2]-a[2]], v = [d[0]-a[0], d[1]-a[1], d[2]-a[2]];
+      let n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+      const l = Math.hypot(...n) || 1; n = n.map(q => q / l);
+      quad(b, a, c, d, e, n, W);
+    };
+    for (let i = 0; i < rings.length - 1; i++)
+      for (let j = 0; j < 8; j++) {
+        const j2 = (j + 1) % 8;
+        face(rings[i][j], rings[i+1][j], rings[i+1][j2], rings[i][j2]);
+      }
+    for (const [ringPts, flip] of [[rings[0], 1], [rings[rings.length-1], -1]]) {
+      const c = [ringPts[0][0], 0, 0];
+      for (let j = 0; j < 8; j++) {
+        const a = ringPts[j], d = ringPts[(j+1)%8];
+        if (flip > 0) face(c, d, a, a); else face(c, a, d, d);
+      }
+    }
+  });
+}
+SHAPES.carbody = loftShape([
+  [-.5, .40, -.34, .20], [-.44, .48, -.44, .38], [-.18, .50, -.48, .47],
+  [.14, .495, -.48, .40], [.36, .47, -.45, .18], [.5, .39, -.30, -.04]]);
+SHAPES.cabin = loftShape([
+  [-.5, .34, -.46, .02], [-.34, .47, -.5, .44], [.02, .485, -.5, .5],
+  [.30, .45, -.5, .20], [.5, .35, -.5, -.34]]);
+SHAPES.tank = loftShape([
+  [-.5, .30, -.28, .10], [-.25, .47, -.42, .42], [.12, .5, -.46, .5],
+  [.38, .42, -.38, .28], [.5, .26, -.22, .02]]);
+SHAPES.fairing = loftShape([
+  [-.5, .16, -.42, .30], [-.15, .42, -.5, .48], [.25, .5, -.46, .34], [.5, .30, -.28, -.08]]);
+SHAPES.seat = loftShape([
+  [-.5, .34, -.30, .34], [-.1, .46, -.42, .18], [.3, .48, -.44, .02], [.5, .36, -.34, -.18]]);
+/* a wheel-arch / mudguard band: an arc in the x-y plane, thickness along z */
+SHAPES.arch = meshFrom(b => {
+  const seg = 10, pt = (a, r, z) => [Math.cos(a) * r, Math.sin(a) * r, z];
+  for (let i = 0; i < seg; i++) {
+    const a0 = i / seg * Math.PI, a1 = (i + 1) / seg * Math.PI, am = (a0 + a1) / 2;
+    const n = [Math.cos(am), Math.sin(am), 0];
+    quad(b, pt(a0, .5, -.5), pt(a1, .5, -.5), pt(a1, .5, .5), pt(a0, .5, .5), n, W);
+    quad(b, pt(a1, .38, -.5), pt(a0, .38, -.5), pt(a0, .38, .5), pt(a1, .38, .5), [-n[0], -n[1], 0], W);
+    for (const z of [-.5, .5])
+      quad(b, pt(a0, .38, z), pt(a1, .38, z), pt(a1, .5, z), pt(a0, .5, z), [0, 0, Math.sign(z)], W);
+  }
+});
+/* a rounded-shoulder tyre (spun around y, turned sideways when drawn) */
+SHAPES.tyre = spin([[0, -.5], [.34, -.5], [.45, -.42], [.5, -.2], [.5, .2], [.45, .42], [.34, .5], [0, .5]], 18);
+SHAPES.rim = spin([[0, -.5], [.30, -.5], [.42, -.3], [.46, 0], [.42, .3], [.30, .5], [0, .5]], 14);
 
 /* ---------- smooth skins for bodies: a grid of points with painted textures from the character sheet ---------- */
 const ATLAS = 1024, GUTTER = 6;
@@ -1491,11 +1550,6 @@ const RICKSHAW = [
   ['box', -1.2, .75, .5, .06, .14, .16, '#ff3b30', 1.2], ['box', -1.2, .75, -.5, .06, .14, .16, '#ff3b30', 1.2],
   ['wheel', .86, .3, 0, .6, .6, .13, '#17161b'], ['wheel', -.8, .32, .66, .66, .66, .15, '#17161b'], ['wheel', -.8, .32, -.66, .66, .66, .15, '#17161b']
 ];
-const MOTORBIKE = [
-  ['wheel', .62, .32, 0, .62, .62, .1, '#17161b'], ['wheel', -.62, .32, 0, .62, .62, .1, '#17161b'],
-  ['box', 0, .55, 0, .85, .22, .24, '#a92a38'], ['box', .18, .74, 0, .42, .18, .28, '#c4384a'], ['box', -.28, .74, 0, .55, .1, .22, '#1c1b21'],
-  ['box', .55, .68, 0, .08, .7, .1, '#aab'], ['box', .5, 1.04, 0, .07, .06, .7, '#222228'], ['box', .62, .9, 0, .1, .14, .16, '#fff3c4', .5]
-];
 const CART = [
   ['wheel', 0, .36, .56, .72, .72, .09, '#2a211d'], ['wheel', 0, .36, -.56, .72, .72, .09, '#2a211d'],
   ['box', 0, .76, 0, 1.7, .14, 1.02, '#8a5a32'], ['box', .9, .8, .45, .5, .07, .07, '#6b4526'], ['box', .9, .8, -.45, .5, .07, .07, '#6b4526'],
@@ -1504,24 +1558,173 @@ const CART = [
 for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++)
   CART.push(['ball', -.62 + i * .25, .94 + ((i + j) % 2) * .03, -.36 + j * .24, .23, .23, .23, ['#ff9d2e', '#d93f3f', '#8fc43f', '#f5d442'][Math.floor(i / 2) % 4]]);
 
-const carParts = body => [
-  ['box', 0, .52, 0, 4.1, .62, 1.82, body], ['box', 1.55, .78, 0, 1.1, .34, 1.7, body], ['box', -1.7, .8, 0, .8, .36, 1.72, body],
-  ['box', -.15, 1.12, 0, 2.05, .62, 1.64, '#1c2733', .18], ['box', -.15, 1.46, 0, 2.15, .1, 1.7, body],
-  ['box', 2.06, .58, .58, .08, .2, .42, '#fff3c4', 2.2], ['box', 2.06, .58, -.58, .08, .2, .42, '#fff3c4', 2.2],
-  ['box', -2.06, .62, .58, .08, .18, .42, '#ff3b30', 1.6], ['box', -2.06, .62, -.58, .08, .18, .42, '#ff3b30', 1.6],
-  ['box', 2.02, .34, 0, .18, .3, 1.86, '#222228'], ['box', -2.02, .34, 0, .18, .3, 1.86, '#222228'],
-  ['box', -.15, .92, .84, 1.9, .1, .04, '#e8e2cc', .3], ['box', -.15, .92, -.84, 1.9, .1, .04, '#e8e2cc', .3],
-  ['wheel', 1.35, .36, .82, .72, .72, .24, '#141318'], ['wheel', 1.35, .36, -.82, .72, .72, .24, '#141318'],
-  ['wheel', -1.35, .36, .82, .72, .72, .24, '#141318'], ['wheel', -1.35, .36, -.82, .72, .72, .24, '#141318']
-];
-const CYCLE = [
-  ['wheel', .58, .34, 0, .68, .68, .05, '#1a1a20'], ['wheel', -.58, .34, 0, .68, .68, .05, '#1a1a20'],
-  ['box', .05, .62, 0, 1.05, .06, .06, '#1f9e5a'], ['box', -.18, .48, 0, .7, .05, .05, '#1f9e5a'],
-  ['box', .42, .72, 0, .06, .62, .06, '#8a8a96'], ['box', .46, 1.04, 0, .06, .05, .56, '#222228'],
-  ['box', -.42, .82, 0, .06, .5, .06, '#8a8a96'], ['box', -.46, 1.08, 0, .34, .08, .24, '#3a2418'],
-  ['box', -.62, .78, 0, .3, .05, .34, '#8a8a96'], ['box', .62, .82, 0, .3, .24, .4, '#c9912f'],
-  ['box', 0, .34, .14, .3, .05, .05, '#8a8a96'], ['box', 0, .34, -.14, .3, .05, .05, '#8a8a96']
-];
+/* UPDATE v12: detailed vehicles, promo style. Part tuple:
+   [kind, x, y, z, length, height, width, colour, glow, rot?]  x forward.
+   kind is an instanced shape name; rot = [pitch, roll, yaw] in radians. */
+const shadeHex = (h, f) => '#' + [1, 3, 5].map(i => {
+  const v = parseInt(h.slice(i, i + 2), 16);
+  return Math.max(0, Math.min(255, Math.round(f > 1 ? v + (255 - v) * (f - 1) : v * f))).toString(16).padStart(2, '0');
+}).join('');
+const carParts = body => {
+  const dark = shadeHex(body, .55), deep = shadeHex(body, .32), lite = shadeHex(body, 1.45),
+    sport = ['#ff2222', '#c22f3d', '#2f6fd1', '#8a56b8', '#19a99a', '#22262e'].includes(body),
+    P = [];
+  const add = (k, x, y, z, l, h, w, c, e = 0, rot) => P.push(rot ? [k, x, y, z, l, h, w, c, e, rot] : [k, x, y, z, l, h, w, c, e]);
+  // shadowed underbody + sculpted sports shell + glossy reflection bands
+  add('box', 0, .30, 0, 4.0, .34, 1.66, '#101014');
+  add('carbody', 0, .60, 0, 4.35, .80, 1.90, body, .10);
+  add('carbody', .1, .78, 0, 3.7, .34, 1.94, lite, .22);            // sunlit shoulder line
+  add('box', .2, .96, .86, 3.1, .045, .05, '#ffffff', .55);          // side reflection streak
+  add('box', .2, .96, -.86, 3.1, .045, .05, '#ffffff', .55);
+  add('box', 0, .40, .93, 3.5, .16, .05, deep);                      // side skirts
+  add('box', 0, .40, -.93, 3.5, .16, .05, deep);
+  add('box', 2.08, .30, 0, .34, .14, 1.84, '#15151b');               // front splitter
+  add('box', -2.08, .32, 0, .30, .22, 1.80, '#15151b');              // rear diffuser
+  for (const z of [-.55, -.18, .18, .55]) add('box', -2.22, .30, z, .16, .20, .045, '#2c2c34');
+  // bonnet: centre ridge, vents, reflection
+  add('box', 1.42, .94, .30, 1.15, .035, .07, lite, .35, [.10, 0, 0]);
+  add('box', 1.42, .94, -.30, 1.15, .035, .07, lite, .35, [.10, 0, 0]);
+  for (const z of [-.52, .52]) for (let i = 0; i < 3; i++)
+    add('box', 1.18 + i * .16, .93 - i * .018, z, .09, .025, .30, '#17171e', 0, [.10, 0, 0]);
+  if (sport) for (const z of [-.17, .17]) {                          // racing stripes
+    add('box', 1.45, .965, z, 1.25, .02, .24, '#f4f1e8', .25, [.10, 0, 0]);
+    add('box', -.25, 1.535, z, 1.55, .02, .24, '#f4f1e8', .25);
+    add('box', -1.78, 1.02, z, .75, .02, .24, '#f4f1e8', .25, [-.06, 0, 0]);
+  }
+  // glass cabin, pillars, roof, window chrome + glass reflections
+  add('cabin', -.18, 1.16, 0, 2.25, .70, 1.66, '#16222e', .30);
+  add('cabin', -.20, 1.20, 0, 2.05, .58, 1.70, '#2c4a63', .42);      // blue glass sheen
+  add('ball', -.24, 1.50, 0, 1.75, .16, 1.52, body, .18);            // curved roof
+  add('box', -.24, 1.565, .34, 1.45, .025, .10, '#ffffff', .6);      // roof reflection
+  for (const sd of [-1, 1]) {
+    add('box', .62, 1.22, sd * .78, .09, .62, .07, body, .1, [-.62, 0, 0]);   // A-pillars
+    add('box', -.98, 1.20, sd * .76, .10, .58, .07, body, .1, [.55, 0, 0]);   // C-pillars
+    add('box', -.18, 1.18, sd * .845, .055, .52, .035, '#101014');            // B-pillar
+    add('box', -.18, .94, sd * .855, 1.95, .045, .035, '#d9dde2', .5);        // window chrome
+    add('box', .05, 1.28, sd * .855, .85, .07, .02, '#bfe3ff', .8, [0, 0, 0]); // glass highlight
+    add('box', -.62, 1.36, sd * .855, .55, .05, .02, '#eaf6ff', .9);
+    // door shut-lines, handles, mirrors
+    add('box', .48, .68, sd * .945, .025, .52, .02, deep);
+    add('box', -.72, .68, sd * .945, .025, .52, .02, deep);
+    add('box', -.12, .44, sd * .945, 1.85, .025, .02, deep);
+    add('box', .28, .88, sd * .955, .30, .045, .035, '#e8ebef', .55);
+    add('box', -.52, .88, sd * .955, .30, .045, .035, '#e8ebef', .55);
+    add('box', .72, 1.06, sd * .92, .16, .045, .16, '#15151b');
+    add('ball', .70, 1.14, sd * 1.02, .30, .20, .13, body, .15);
+    add('box', .58, 1.14, sd * 1.02, .03, .15, .10, '#bfe3ff', .8);
+  }
+  add('box', .78, 1.02, .30, .55, .03, .045, '#101014', 0, [-.62, 0, .25]);   // wipers
+  add('box', .78, 1.02, -.30, .55, .03, .045, '#101014', 0, [-.62, 0, -.25]);
+  add('fairing', -1.02, 1.58, 0, .34, .16, .07, deep);                        // shark-fin aerial
+  // face: grille, swept LED headlights, fog lamps, plate
+  add('box', 2.16, .58, 0, .10, .34, 1.05, '#101014');
+  for (let i = 0; i < 4; i++) add('box', 2.22, .46 + i * .085, 0, .03, .028, .98, '#3c414c', .35);
+  add('disc', 2.23, .66, 0, .16, .05, .16, '#d9dde2', .8, [Math.PI / 2, 0, 0]);
+  for (const sd of [-1, 1]) {
+    add('box', 2.10, .72, sd * .66, .16, .17, .52, '#10141c', .2, [0, 0, sd * -.28]);
+    add('box', 2.18, .76, sd * .66, .05, .045, .46, '#dff2ff', 2.6, [0, 0, sd * -.28]); // DRL strip
+    for (let i = 0; i < 3; i++)
+      add('ball', 2.19, .66, sd * (.50 + i * .16), .07, .09, .09, '#fff6d8', 3.2);
+    add('box', 2.14, .40, sd * .72, .08, .11, .30, '#fff3c4', 1.8);           // fog lamp
+    add('box', 2.13, .56, sd * .90, .06, .07, .14, '#ff9d2e', 1.4);           // indicator
+  }
+  add('box', 2.24, .34, 0, .03, .17, .52, '#f4f1e8', .3);
+  // tail: full-width light bar, spoiler, exhausts, plate
+  add('box', -2.16, .78, 0, .08, .13, 1.62, '#7a0f18', .8);
+  add('box', -2.21, .80, 0, .04, .055, 1.56, '#ff2438', 2.8);
+  for (const sd of [-1, 1]) {
+    add('box', -2.20, .66, sd * .62, .05, .10, .42, '#ff3b30', 2.0);
+    add('box', -2.20, .66, sd * .30, .05, .08, .16, '#f4f1e8', 1.2);
+    add('drum', -2.24, .30, sd * .58, .17, .30, .17, '#c9ced6', .7, [Math.PI / 2, 0, 0]); // exhaust
+    add('drum', -2.38, .30, sd * .58, .12, .04, .12, '#101014', 0, [Math.PI / 2, 0, 0]);
+    add('box', -1.92, 1.08, sd * .62, .10, .30, .07, '#15151b', 0, [.25, 0, 0]);          // spoiler legs
+  }
+  add('box', -2.24, .50, 0, .03, .18, .54, '#f4f1e8', .3);
+  add('box', -2.02, 1.26, 0, .42, .055, 1.78, sport ? '#15151b' : body, .2, [.14, 0, 0]); // spoiler wing
+  add('box', -2.02, 1.30, 0, .30, .02, 1.70, '#ffffff', .45, [.14, 0, 0]);
+  // wheel arches (black inner + body-colour lip) and the wheels themselves
+  for (const wx of [1.38, -1.38]) for (const sd of [-1, 1]) {
+    add('arch', wx, .40, sd * .90, .92, .92, .16, '#0c0c10');
+    add('arch', wx, .40, sd * .95, .98, .98, .07, dark, .12);
+    add('wheel', wx, .39, sd * .84, .78, .78, .27, '#121216');
+  }
+  return P;
+};
+const MOTORBIKE = (() => {
+  const P = [], red = '#c22033', dark = '#17171e', chrome = '#d9dde2';
+  const add = (k, x, y, z, l, h, w, c, e = 0, rot) => P.push(rot ? [k, x, y, z, l, h, w, c, e, rot] : [k, x, y, z, l, h, w, c, e]);
+  add('wheel', .66, .34, 0, .68, .68, .13, '#121216');
+  add('wheel', -.66, .34, 0, .68, .68, .16, '#121216');
+  add('arch', .66, .36, 0, .80, .80, .20, red, .15);                          // front mudguard
+  add('arch', -.66, .38, 0, .82, .82, .22, dark);
+  for (const sd of [-1, 1]) {
+    add('box', .56, .68, sd * .075, .055, .78, .055, chrome, .5, [.42, 0, 0]); // front forks
+    add('box', -.42, .42, sd * .09, .62, .07, .05, '#2c2c34', 0, [-.18, 0, 0]); // swingarm
+    add('box', .50, 1.13, sd * .30, .05, .05, .34, dark);                      // handlebar
+    add('drum', .50, 1.13, sd * .46, .09, .16, .09, '#101014', 0, [0, Math.PI / 2, 0]); // grips
+    add('box', .47, 1.28, sd * .40, .035, .20, .035, chrome, .4, [0, 0, sd * .3]);
+    add('ball', .45, 1.40, sd * .46, .16, .12, .05, dark, .2);                 // mirrors
+    add('box', .38, 1.40, sd * .46, .02, .09, .04, '#bfe3ff', .8);
+    add('ball', .72, .86, sd * .20, .07, .07, .07, '#ff9d2e', 1.6);            // indicators
+    add('box', -.08, .30, sd * .24, .26, .045, .10, chrome, .4);               // foot pegs
+  }
+  add('fairing', .52, .82, 0, .62, .62, .42, red, .18);                        // nose fairing
+  add('box', .72, .92, 0, .30, .30, .30, '#2c4a63', .5, [.55, 0, 0]);          // windscreen
+  add('ball', .82, .80, 0, .10, .17, .20, '#fff6d8', 3.0);                     // headlamp
+  add('drum', .78, .80, 0, .24, .10, .24, dark, .2, [Math.PI / 2, 0, 0]);
+  add('box', .44, 1.10, 0, .20, .10, .24, dark);                               // instrument pod
+  add('box', .36, 1.14, 0, .03, .06, .16, '#7fe6ff', 1.4, [.5, 0, 0]);
+  add('tank', .08, .86, 0, .78, .42, .44, red, .22);                           // sculpted fuel tank
+  add('box', .10, 1.09, 0, .42, .025, .09, '#ffffff', .65);                    // tank reflection
+  add('disc', .22, 1.08, 0, .11, .035, .11, chrome, .8);                       // filler cap
+  for (const sd of [-1, 1]) {
+    add('fairing', .18, .62, sd * .17, .72, .44, .10, shadeHex(red, .7), .12); // side fairings
+    add('box', .20, .72, sd * .225, .50, .035, .02, '#ffffff', .5);
+    add('box', -.30, .66, sd * .15, .55, .16, .05, dark, 0, [-.12, 0, 0]);     // side panels
+  }
+  add('box', -.02, .46, 0, .62, .42, .38, '#23232b');                           // engine
+  for (let i = 0; i < 4; i++) add('box', -.02, .34 + i * .09, 0, .66, .028, .44, '#3c414c', .3); // cooling fins
+  add('disc', -.02, .46, .21, .30, .04, .30, chrome, .6, [0, Math.PI / 2, 0]);  // engine cover
+  add('box', -.28, .38, .20, .85, .045, .045, '#101014', 0, [-.10, 0, 0]);      // chain run
+  add('drum', -.30, .34, -.24, .15, .95, .15, chrome, .65, [Math.PI / 2 - .10, 0, 0]); // exhaust pipe
+  add('drum', -.78, .42, -.26, .20, .48, .20, '#e8ebef', .7, [Math.PI / 2 - .10, 0, 0]); // muffler
+  add('drum', -1.02, .45, -.26, .13, .04, .13, '#101014', 0, [Math.PI / 2 - .10, 0, 0]);
+  for (let i = 0; i < 5; i++)                                                  // rear shock spring
+    add('drum', -.38 + i * .035, .58 + i * .07, 0, .13, .035, .13, '#c22033', .3, [0, 0, .45]);
+  add('seat', -.42, .88, 0, .85, .24, .36, '#141419');                          // stepped seat
+  add('fairing', -.82, .90, 0, .48, .26, .30, red, .18);                        // tail cowl
+  add('box', -1.04, .88, 0, .05, .09, .20, '#ff2438', 2.4);                     // tail light
+  add('box', -1.06, .68, 0, .03, .20, .26, '#f4f1e8', .3, [.25, 0, 0]);         // plate
+  return P;
+})();
+const CYCLE = (() => {
+  const P = [], frame = '#1f9e5a', chrome = '#c9ced6', dark = '#17171e';
+  const add = (k, x, y, z, l, h, w, c, e = 0, rot) => P.push(rot ? [k, x, y, z, l, h, w, c, e, rot] : [k, x, y, z, l, h, w, c, e]);
+  add('wheel', .58, .34, 0, .68, .68, .055, '#141419');
+  add('wheel', -.58, .34, 0, .68, .68, .055, '#141419');
+  add('arch', .58, .36, 0, .76, .76, .10, chrome, .35);
+  add('arch', -.58, .36, 0, .76, .76, .10, chrome, .35);
+  add('box', .02, .78, 0, .95, .055, .055, frame, .15, [.10, 0, 0]);            // top tube
+  add('box', .22, .58, 0, .85, .055, .055, frame, .15, [-.72, 0, 0]);           // down tube
+  add('box', -.34, .66, 0, .62, .05, .05, frame, .15, [.62, 0, 0]);             // seat tube
+  for (const sd of [-1, 1]) {
+    add('box', -.34, .50, sd * .045, .62, .04, .04, frame, 0, [-.38, 0, 0]);    // chain stays
+    add('box', .50, .68, sd * .045, .06, .72, .045, chrome, .4, [.30, 0, 0]);   // forks
+    add('drum', .46, 1.06, sd * .26, .07, .15, .07, dark, 0, [0, Math.PI / 2, 0]);
+    add('box', .02, .34, sd * .17, .30, .04, .11, dark);                        // pedals
+  }
+  add('box', .46, 1.06, 0, .06, .05, .58, chrome, .45);                         // handlebar
+  add('ball', .52, 1.10, .14, .07, .05, .07, '#ffd23c', .8);                    // bell
+  add('seat', -.44, 1.02, 0, .38, .13, .27, '#3a2418');                         // saddle
+  add('disc', -.02, .36, .055, .30, .03, .30, chrome, .55, [0, Math.PI / 2, 0]);// chainring
+  add('box', -.30, .36, .055, .58, .025, .02, dark);                            // chain
+  add('box', -.66, .80, 0, .34, .04, .36, chrome, .35);                         // rear rack
+  for (let i = 0; i < 4; i++) add('box', .66, .66 + i * .11, 0, .30, .035, .42, '#c9912f'); // basket slats
+  for (const sd of [-1, 1]) add('box', .66, .82, sd * .20, .30, .42, .035, '#a87a28');
+  add('ball', .66, .96, 0, .24, .16, .34, '#e2475f', .2);                       // shopping in the basket
+  add('box', -.92, .52, 0, .04, .10, .14, '#ff2438', 1.6);                      // rear reflector
+  return P;
+})();
 function wheel(b, cx, cy, cz, r, width, yaw, col) {
   const [ax, az, bx, bz] = AXES(yaw);
   const p = (a, rad, side) => [cx + ax * Math.cos(a) * rad + bx * side * width / 2, cy + Math.sin(a) * rad, cz + az * Math.cos(a) * rad + bz * side * width / 2];
@@ -1540,9 +1743,9 @@ function parkVehicle(parts, x, z, yaw) {
   const b = batch('white'), [ax, az, bx, bz] = AXES(yaw);
   for (const [kind, px, py, pz, l, h, w, c, e] of parts) {
     const wx = x + ax * px + bx * pz, wz = z + az * px + bz * pz;
-    if (kind === 'box') block(b, wx, py, wz, l, h, w, yaw, hex(c), e || 0);
-    else if (kind === 'wheel') wheel(b, wx, py, wz, l / 2, w, yaw, hex(c));
-    else lathe(b, wx, wz, [[0, py - h / 2], [l * .43, py - h / 4], [l / 2, py], [l * .43, py + h / 4], [0, py + h / 2]], 7, hex(c));
+    if (kind === 'wheel') wheel(b, wx, py, wz, l / 2, w, yaw, hex(c));
+    else if (kind === 'ball') lathe(b, wx, wz, [[0, py - h / 2], [l * .43, py - h / 4], [l / 2, py], [l * .43, py + h / 4], [0, py + h / 2]], 7, hex(c));
+    else block(b, wx, py, wz, l, h, w, yaw, hex(c), e || 0); // UPDATE v12: sculpted kinds park as shaped blocks
   }
 }
 
@@ -2388,11 +2591,32 @@ const partColour = {};
 function drawVehicle(parts, x, z, yaw, t, y = 0, pitchV = 0) {
   root(VEH, x, y + Math.abs(Math.sin(t * 22)) * .03, z, yaw);
   if (pitchV) pitch(VEH, pitchV);
-  for (const [kind, px, py, pz, l, h, w, c, e] of parts) {
+  const far = Math.hypot(x - cam.x, z - cam.z) > 80; // UPDATE v12 LOD: tiny trim only up close
+  for (const [kind, px, py, pz, l, h, w, c, e, rot] of parts) {
+    if (far && kind !== 'wheel' && kind !== 'carbody' && kind !== 'cabin' && Math.max(l, h, w) < .38) continue;
     const col = partColour[c] || (partColour[c] = hex(c));
-    if (kind === 'box') put('box', VEH, px, py, pz, l, h, w, col, e || .08);
-    else if (kind === 'wheel') { child(WHL, VEH, px, py, pz); roll(WHL, Math.PI / 2); put('drum', WHL, 0, 0, 0, l, w, l, col); put('drum', WHL, 0, 0, 0, l * .4, w + .03, l * .4, METAL); }
-    else put('ball', VEH, px, py, pz, l, h, w, col, e || 0);
+    if (kind === 'wheel') {
+      // UPDATE v12: rounded tyre, alloy rim, five spokes, brake disc + red caliper
+      child(WHL, VEH, px, py, pz); roll(WHL, Math.PI / 2);
+      put('tyre', WHL, 0, 0, 0, l, w, l, col, .04);
+      put('rim', WHL, 0, 0, 0, l * .62, w * .92, l * .62, hex('#23232b'), .25);
+      put('disc', WHL, 0, 0, 0, l * .44, w * .55, l * .44, hex('#aab0ba'), .45);
+      const spinA = t * 10, out = pz >= 0 ? 1 : -1;
+      for (let i = 0; i < (far ? 0 : 5); i++) {
+        child(AUX, VEH, px, py, pz + out * w * .30);
+        pitch(AUX, spinA + i * Math.PI * 2 / 5);
+        put('box', AUX, l * .20, 0, 0, l * .40, l * .085, w * .30, hex('#e8ebef'), .65);
+      }
+      child(AUX, VEH, px, py, pz + out * w * .34);
+      put('ball', AUX, 0, 0, 0, l * .17, l * .17, w * .34, hex('#d9dde2'), .7);
+      put('box', VEH, px - l * .20, py + l * .16, pz + out * w * .30, l * .13, l * .20, w * .34, hex('#c22033'), .5);
+    } else if (rot) {
+      child(WHL, VEH, px, py, pz);
+      if (rot[0]) pitch(WHL, rot[0]);
+      if (rot[1]) roll(WHL, rot[1]);
+      if (rot[2]) turnY(WHL, rot[2]);
+      put(SHAPES[kind] ? kind : 'box', WHL, 0, 0, 0, l, h, w, col, e || .08);
+    } else put(SHAPES[kind] ? kind : 'box', VEH, px, py, pz, l, h, w, col, e || .08);
   }
 }
 /* ---------- drivable vehicles: cars, bikes and cycles, GTA style ---------- */
@@ -3066,8 +3290,8 @@ const rampHeight = along => clamp((along + 3.5) / 7, 0, 1) * 1.9;
 const people = [], police = [], moneyPicks = [], ramps = [];
 const PEOPLE_MAX = touchDevice ? 13 : 18;
 const POLICE_PARTS = carParts('#eef0f4').concat([
-  ['box', 0, .86, .93, 3.6, .22, .04, '#2456c8', .5], ['box', 0, .86, -.93, .04 + 3.56, .22, .04, '#2456c8', .5],
-  ['box', -.15, 1.58, 0, 1.1, .16, .5, '#22262e', .2]]);
+  ['box', 0, .86, .965, 3.6, .22, .04, '#2456c8', .5], ['box', 0, .86, -.965, 3.6, .22, .04, '#2456c8', .5],
+  ['box', -.15, 1.60, 0, 1.1, .16, .5, '#22262e', .2]]);
 function personLook() {
   const female = Math.random() < .38;
   const shirt = pick(female ? ['#d94f6a', '#8a56b8', '#2f9d8f', '#e8a13a', '#c22f3d', '#4a7fd1', '#e6e1d3']
