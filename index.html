@@ -149,6 +149,25 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 #game.mouse #bombBtn{bottom:calc(94px + var(--safe-b))}
 #game.mouse #bombBtn::after{content:"G";position:absolute;left:-4px;top:-4px;font:700 11px var(--body);color:#2a1600;background:var(--paper);border-radius:4px;padding:1px 5px;text-shadow:none}
 
+/* UPDATE v11: full map screen */
+#map{pointer-events:auto;cursor:pointer}
+.map-btn{width:auto;min-width:52px;padding:0 8px;font:800 13px var(--body);color:var(--lamp)}
+#fullMapScreen{z-index:40;background:rgba(5,7,18,.88);padding:10px;touch-action:none}
+.map-card{box-sizing:border-box;width:min(96vw,860px);height:min(94dvh,760px);margin:auto;display:flex;flex-direction:column;background:#10132b;border:3px solid var(--lamp);border-radius:14px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.65)}
+.map-head{display:flex;align-items:center;gap:8px;padding:9px 12px;background:rgba(21,24,48,.96)}
+.map-head h2{flex:1;text-align:left;font-size:clamp(18px,4vmin,26px)}
+.map-head .where{font-size:12px;font-weight:700;color:var(--dim);text-align:right;line-height:1.25}
+.map-close{width:42px;height:42px;flex:none;border-radius:50%;border:2px solid rgba(247,238,219,.5);background:rgba(255,75,85,.85);font:800 20px var(--body);color:#fff}
+#fullMap{flex:1;width:100%;min-height:0;display:block;touch-action:none;cursor:grab;background:#0d1428}
+#fullMap:active{cursor:grabbing}
+.map-tools{display:flex;align-items:center;gap:7px;padding:8px 10px;background:rgba(21,24,48,.96);flex-wrap:wrap}
+.map-tools button{min-height:40px;padding:7px 12px;border-radius:8px;border:2px solid rgba(247,238,219,.35);background:#22264a;font:800 14px var(--body);color:var(--paper)}
+.map-tools button:active{background:var(--lamp);color:#2a1600}
+#mapZoomText{min-width:52px;text-align:center;font-weight:800;color:var(--lamp);font-variant-numeric:tabular-nums}
+.map-legend{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto;font-size:11px;font-weight:700;color:var(--dim)}
+.map-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.map-hint{padding:0 12px 9px;background:rgba(21,24,48,.96);font-size:12px;color:var(--dim);text-align:center}
+
 /* Screens */
 .screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-block:12px;padding-left:var(--safe-l);padding-right:var(--safe-r);overflow-y:auto;background:rgba(8,10,28,.62);touch-action:pan-y}
 .card{box-sizing:border-box;width:100%;max-width:400px;margin:auto;background:var(--panel);text-align:center;padding:18px 16px 16px;
@@ -239,6 +258,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
         <button class="icon-btn" id="sunBtn" type="button" aria-label="Day or night">&#9728;</button>
         <button class="icon-btn" id="muteBtn" type="button" aria-label="Turn sound off"></button>
         <button class="icon-btn touch-only" id="rotBtn" type="button" aria-label="Rotate the screen"><svg viewBox="0 0 20 20"><path d="M10 3a7 7 0 0 1 6.600 4.700l1.700-.600-1 4.800-3.700-3.200 1.300-.400A5 5 0 0 0 10 5a5 5 0 0 0-4 2L4.600 5.600A7 7 0 0 1 10 3zM3.400 12.300l-1.700.600 1-4.800 3.700 3.200-1.300.400A5 5 0 0 0 10 15a5 5 0 0 0 4-2l1.400 1.400A7 7 0 0 1 10 17a7 7 0 0 1-6.600-4.700z"/></svg></button>
+        <button class="icon-btn map-btn" id="mapBtn" type="button" aria-label="Open full map">MAP</button>
         <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M5 3h4v14H5zM11 3h4v14h-4z"/></svg></button>
       </div>
       <div id="killText"></div>
@@ -280,12 +300,12 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>FSD City</h1>
       <div class="urdu">Faisalabad</div>
       <p class="tag">Open city missions in Faisalabad</p>
-      <p class="intro">UPDATE v10 — Missions are strictly step by step: finish Mission 1 to unlock Mission 2, and so on through all 32 missions (story, side jobs, then city). Locked missions are grey with a lock. CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
+      <p class="intro">UPDATE v11 — Full MAP screen! Tap MAP (or the minimap) to pause and see the whole city: roads, districts, you, mission marker and police. Pinch or use + / − to zoom, drag to look around, tap the map to close. Missions are strictly step by step: finish Mission 1 to unlock Mission 2, and so on through all 32 missions (story, side jobs, then city). Locked missions are grey with a lock. CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
-        <dt>Phone</dt><dd>Move with your left thumb (push it fully forward to run). Swipe on the right to look around. Walk up to a car, bike or cycle — the CAR button appears only when you are next to it; tap it to get in. Hold GAS to drive, BRAKE to stop/reverse, arrows to steer — or use the left thumb stick. Tap OUT to get out. While driving, HORN scares people, RADIO plays music. The sun button (top right) jumps the clock to day or night. Follow the yellow marker in missions.</dd>
-        <dt>Computer</dt><dd>WASD + mouse to walk and look, Shift to run, H first-aid. Press F (or click CAR) to get in; W drives, S brakes/reverses, A/D steer, F gets out, B horn, T radio.</dd>
+        <dt>Phone</dt><dd>Move with your left thumb (push it fully forward to run). Swipe on the right to look around. Walk up to a car, bike or cycle — the CAR button appears only when you are next to it; tap it to get in. Hold GAS to drive, BRAKE to stop/reverse, arrows to steer — or use the left thumb stick. Tap OUT to get out. While driving, HORN scares people, RADIO plays music. Tap MAP (top right) or the minimap for the full city map — pinch to zoom, drag to pan, tap map to close. The sun button jumps the clock to day or night. Follow the yellow marker in missions.</dd>
+        <dt>Computer</dt><dd>WASD + mouse to walk and look, Shift to run, H first-aid. Press F (or click CAR) to get in; W drives, S brakes/reverses, A/D steer, F gets out, B horn, T radio, M full map (wheel zooms, drag pans, Esc closes).</dd>
       </dl>
       <div class="pair">
         <button class="btn" id="missionsBtn" type="button">Missions</button>
@@ -343,6 +363,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h2>Paused</h2>
       <p>The city will wait.</p>
       <button class="btn" id="resumeBtn" type="button">Resume</button>
+      <button class="btn alt" id="pauseMapBtn" type="button">🗺️ Full Map</button>
       <div class="pair">
         <button class="btn alt" id="pauseMute" type="button">Sound: on</button>
         <button class="btn alt" id="pauseAuto" type="button">Auto fire: on</button>
@@ -352,6 +373,32 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
         <button class="btn alt" id="restartBtn" type="button">Restart</button>
         <button class="btn alt" id="quitBtn" type="button">Menu</button>
       </div>
+    </div>
+  </div>
+
+  <div class="screen" id="fullMapScreen" hidden role="dialog" aria-label="FSD City full map">
+    <div class="map-card">
+      <div class="map-head">
+        <h2>🗺️ FSD City Map</h2>
+        <div class="where" id="mapWhere"></div>
+        <button class="map-close" id="mapCloseBtn" type="button" aria-label="Close map">✕</button>
+      </div>
+      <canvas id="fullMap" aria-label="Full map of FSD City. Tap to close, drag to pan, pinch to zoom."></canvas>
+      <div class="map-tools">
+        <button id="mapZoomOut" type="button" aria-label="Zoom out">−</button>
+        <span id="mapZoomText">100%</span>
+        <button id="mapZoomIn" type="button" aria-label="Zoom in">+</button>
+        <button id="mapCenterBtn" type="button">◎ Me</button>
+        <button id="mapFitBtn" type="button">Whole City</button>
+        <div class="map-legend">
+          <span><i style="background:#fff"></i>You</span>
+          <span><i style="background:#ffd23c;border-radius:2px"></i>Mission</span>
+          <span><i style="background:#ff3b30"></i>Police</span>
+          <span><i style="background:#7fd1ff"></i>Traffic</span>
+          <span><i style="background:#57e389"></i>Money</span>
+        </div>
+      </div>
+      <div class="map-hint">Game paused · Drag to look around · Pinch / wheel / + − to zoom · Tap map or ✕ to close</div>
     </div>
   </div>
 
@@ -4999,10 +5046,214 @@ function fadeWords(dt) {
   }
 }
 
+
+/* ---------- UPDATE v11: full map screen (pauses the game) ----------
+   MAP button / minimap tap / M key opens it. Roads, districts, player,
+   mission marker and police are drawn north-up. Drag pans, pinch / wheel /
+   + - buttons zoom, a plain tap on the map (or ✕ / Esc) closes it. */
+// pure helpers (unit-tested in Node)
+function clampMapZoom(scale, fit) { return clamp(scale, fit * .55, 3); }
+function mapProject(x, z, cx, cz, scale, w, h) { return [w / 2 + (x - cx) * scale, h / 2 + (z - cz) * scale]; }
+function mapUnproject(px, py, cx, cz, scale, w, h) { return [cx + (px - w / 2) / scale, cz + (py - h / 2) / scale]; }
+const fullMap = { open: false, from: 'play', cx: 0, cz: 0, scale: 0, fit: 0, drawnAt: 0 };
+function fullMapSize() {
+  const c = $('fullMap'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(200, c.clientWidth || 600), h = Math.max(200, c.clientHeight || 500);
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  return { c, w, h, dpr };
+}
+function fitFullMap() {
+  const { w, h } = fullMapSize();
+  fullMap.fit = Math.min(w, h) / (2 * (WORLD_R + 45));
+  fullMap.cx = 0; fullMap.cz = 0; fullMap.scale = fullMap.fit;
+}
+function openFullMap() {
+  if (fullMap.open || (G.state !== 'play' && G.state !== 'paused')) return;
+  fullMap.open = true; fullMap.from = G.state;
+  G.state = 'map'; releaseInput(); keepSave();
+  if (document.pointerLockElement) document.exitPointerLock();
+  show('fullMapScreen');
+  if (!fullMap.scale) fitFullMap();
+  // if the player is far out in the endless city, centre on them so they can see themselves
+  if (Math.hypot(P.x, P.z) > WORLD_R) { fullMap.cx = P.x; fullMap.cz = P.z; fullMap.scale = Math.max(fullMap.scale, fullMap.fit * 3); }
+  drawFullMap();
+}
+function closeFullMap() {
+  if (!fullMap.open) return;
+  fullMap.open = false;
+  if (fullMap.from === 'paused') { G.state = 'paused'; show('pauseScreen'); }
+  else { G.state = 'play'; show(null); grabMouse(); }
+}
+function drawFullMap() {
+  if (!fullMap.open) return;
+  fullMap.drawnAt = performance.now();
+  const { c, w, h, dpr } = fullMapSize(), g = c.getContext('2d');
+  if (!fullMap.fit) fullMap.fit = Math.min(w, h) / (2 * (WORLD_R + 45));
+  fullMap.scale = clampMapZoom(fullMap.scale || fullMap.fit, fullMap.fit);
+  const sc = fullMap.scale, cx = fullMap.cx, cz = fullMap.cz;
+  const X = x => mapProject(x, 0, cx, cz, sc, w, h)[0];
+  const Y = z => mapProject(0, z, cx, cz, sc, w, h)[1];
+  const [wx0, wz0] = mapUnproject(0, 0, cx, cz, sc, w, h);
+  const [wx1, wz1] = mapUnproject(w, h, cx, cz, sc, w, h);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#131a33'; g.fillRect(0, 0, w, h);
+  // city blocks (endless grid) as slightly lighter lots between roads
+  g.fillStyle = '#1a2142';
+  const i0 = Math.floor(wx0 / BLOCK) - 1, i1 = Math.floor(wx1 / BLOCK) + 1;
+  const j0 = Math.floor(wz0 / BLOCK) - 1, j1 = Math.floor(wz1 / BLOCK) + 1;
+  if ((i1 - i0) * (j1 - j0) < 900) for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++)
+    g.fillRect(X(i * BLOCK + ROAD_HALF), Y(j * BLOCK + ROAD_HALF), (BLOCK - ROAD_HALF * 2) * sc, (BLOCK - ROAD_HALF * 2) * sc);
+  // endless grid roads
+  g.strokeStyle = '#454e78'; g.lineCap = 'butt';
+  g.lineWidth = Math.max(2, ROAD_HALF * 2 * sc);
+  g.beginPath();
+  for (let i = i0; i <= i1 + 1; i++) { g.moveTo(X(i * BLOCK), 0); g.lineTo(X(i * BLOCK), h); }
+  for (let j = j0; j <= j1 + 1; j++) { g.moveTo(0, Y(j * BLOCK)); g.lineTo(w, Y(j * BLOCK)); }
+  g.stroke();
+  // bazaar roads (8 spokes) + ring roads, wider and brighter
+  g.strokeStyle = '#5d689c'; g.lineWidth = Math.max(3, STREET_HALF * 2 * sc);
+  for (const b of BAZAARS) {
+    g.beginPath(); g.moveTo(X(b.cx * PLAZA_R), Y(b.cz * PLAZA_R));
+    g.lineTo(X(b.cx * Math.max(WORLD_R, Math.hypot(wx1, wz1) + 80)), Y(b.cz * Math.max(WORLD_R, Math.hypot(wx1, wz1) + 80))); g.stroke();
+  }
+  for (const [rr, hh] of RING_ROADS) {
+    g.lineWidth = Math.max(3, hh * 2 * sc);
+    g.beginPath(); g.arc(X(0), Y(0), rr * sc, 0, TAU); g.stroke();
+  }
+  // centre dashes when zoomed in
+  if (sc > fullMap.fit * 1.6) {
+    g.strokeStyle = 'rgba(255,196,92,.75)'; g.lineWidth = Math.max(1, sc * .7); g.setLineDash([8, 8]);
+    for (const b of BAZAARS) { g.beginPath(); g.moveTo(X(b.cx * PLAZA_R), Y(b.cz * PLAZA_R)); g.lineTo(X(b.cx * WORLD_R), Y(b.cz * WORLD_R)); g.stroke(); }
+    for (const [rr] of RING_ROADS) { g.beginPath(); g.arc(X(0), Y(0), rr * sc, 0, TAU); g.stroke(); }
+    g.setLineDash([]);
+  }
+  // plaza + Clock Tower
+  g.fillStyle = '#5d689c'; g.beginPath(); g.arc(X(0), Y(0), Math.max(6, PLAZA_R * sc), 0, TAU); g.fill();
+  g.fillStyle = '#2c5540'; g.beginPath(); g.arc(X(0), Y(0), Math.max(4, 17 * sc), 0, TAU); g.fill();
+  g.fillStyle = '#ffc45c'; const ts = Math.max(7, 13 * sc);
+  g.fillRect(X(0) - ts / 2, Y(0) - ts / 2, ts, ts);
+  g.strokeStyle = '#2a1600'; g.lineWidth = 1.5; g.strokeRect(X(0) - ts / 2, Y(0) - ts / 2, ts, ts);
+  // labels: districts, bazaars, tower
+  g.textAlign = 'center'; g.shadowColor = '#000'; g.shadowBlur = 4;
+  g.fillStyle = '#f7eedb'; g.font = '800 ' + clamp(11 * Math.sqrt(sc / fullMap.fit), 10, 17) + 'px sans-serif';
+  DISTRICTS.forEach((name, i) => {
+    const b = BAZAARS[i], x = X(b.cx * 338), y = Y(b.cz * 338);
+    if (x > -70 && x < w + 70 && y > 0 && y < h) g.fillText(name.toUpperCase(), x, y);
+  });
+  if (sc > fullMap.fit * 1.35) {
+    g.fillStyle = 'rgba(247,238,219,.8)'; g.font = '700 11px sans-serif';
+    for (const b of BAZAARS) { const x = X(b.cx * 185), y = Y(b.cz * 185); if (x > -60 && x < w + 60 && y > 0 && y < h) g.fillText(b.urdu, x, y); }
+  }
+  g.fillStyle = '#ffc45c'; g.font = '800 12px sans-serif';
+  if (X(0) > -60 && X(0) < w + 60 && Y(0) > 0 && Y(0) < h) g.fillText('GHANTA GHAR', X(0), Y(0) - ts / 2 - 6);
+  if (Math.hypot(cx, cz) > WORLD_R) { g.fillStyle = 'rgba(247,238,219,.85)'; g.font = '800 13px sans-serif'; g.fillText('GREATER FAISALABAD', w / 2, 24); }
+  g.shadowBlur = 0;
+  // markers (clamped to the edge so mission / police are never lost off-screen)
+  const edge = (x, z) => [clamp(X(x), 16, w - 16), clamp(Y(z), 16, h - 16)];
+  const dot = (x, z, r, col, ring) => {
+    const [px, py] = edge(x, z);
+    g.fillStyle = col; g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill();
+    if (ring) { g.strokeStyle = ring; g.lineWidth = 2; g.stroke(); }
+  };
+  for (const r of ramps) dot(r.x, r.z, 3.5, '#ff9d2e');
+  for (const m of moneyPicks) dot(m.x, m.z, 4, '#57e389', '#0d2b18');
+  for (const q of people) if (q.fall <= 0) dot(q.x, q.z, 2.4, 'rgba(191,232,255,.85)');
+  for (const v of vehicles) dot(v.x, v.z, v.kind === 'car' ? 4 : 3, P.car === v ? '#ffffff' : '#ffc45c', '#2a1600');
+  for (const t of traffic) dot(t.x, t.z, 4, '#7fd1ff', '#0b2436');
+  const flash = Math.sin(performance.now() / 160) > 0;
+  for (const c of police) dot(c.x, c.z, 7, flash ? '#ff3b30' : '#3b82ff', '#ffffff');
+  if (police.length) {
+    g.fillStyle = '#fff'; g.font = '800 10px sans-serif';
+    for (const c of police) { const [px, py] = edge(c.x, c.z); g.fillText('POLICE', px, py - 11); }
+  }
+  // mission marker: pulsing yellow diamond + distance
+  const target = (G.mode === 'mission' && G.ms && !G.won && G.ms.target) ? G.ms.target : null;
+  if (target) {
+    const [px, py] = edge(target.x, target.z), pulse = 11 + Math.sin(performance.now() / 220) * 2.5;
+    g.fillStyle = 'rgba(255,210,60,.28)'; g.beginPath(); g.arc(px, py, pulse + 9, 0, TAU); g.fill();
+    g.fillStyle = '#ffd23c'; g.strokeStyle = '#2a1600'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(px, py - pulse); g.lineTo(px + pulse * .75, py); g.lineTo(px, py + pulse); g.lineTo(px - pulse * .75, py); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#ffd23c'; g.font = '800 12px sans-serif'; g.shadowColor = '#000'; g.shadowBlur = 4;
+    g.fillText('MISSION · ' + Math.round(Math.hypot(target.x - P.x, target.z - P.z)) + ' m', px, py - pulse - 8);
+    g.shadowBlur = 0;
+  }
+  // player arrow (white, pointing the way they face; yaw 0 = east, map north is up)
+  {
+    const [px, py] = edge(P.x, P.z);
+    g.save(); g.translate(px, py); g.rotate(P.yaw);
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 42, -.55, .55); g.closePath(); g.fill();
+    g.fillStyle = '#fff'; g.strokeStyle = '#10132b'; g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(13, 0); g.lineTo(-10, 9); g.lineTo(-5, 0); g.lineTo(-10, -9); g.closePath(); g.stroke(); g.fill();
+    g.restore();
+    g.fillStyle = '#fff'; g.font = '800 11px sans-serif'; g.shadowColor = '#000'; g.shadowBlur = 4;
+    g.fillText('YOU', px, py + 26); g.shadowBlur = 0;
+  }
+  // north arrow + scale bar
+  g.fillStyle = '#f7eedb'; g.font = '800 14px sans-serif';
+  g.beginPath(); g.moveTo(w - 26, 14); g.lineTo(w - 18, 34); g.lineTo(w - 34, 34); g.closePath(); g.fill();
+  g.fillText('N', w - 26, 50);
+  const barM = sc > 1 ? 50 : sc > .35 ? 100 : 200, barPx = barM * sc;
+  g.fillStyle = '#f7eedb'; g.fillRect(14, h - 18, barPx, 4);
+  g.font = '700 11px sans-serif'; g.textAlign = 'left'; g.fillText(barM + ' m', 14, h - 24);
+  g.textAlign = 'center';
+  $('mapZoomText').textContent = Math.round(sc / fullMap.fit * 100) + '%';
+  const distC = Math.round(Math.hypot(P.x, P.z));
+  $('mapWhere').textContent = (G.mode === 'mission' && MISSIONS[G.mi] ? MISSIONS[G.mi].name : 'Free Roam') +
+    ' · ' + fmtClock(clockHours()) + (G.wanted ? ' · ' + '★'.repeat(G.wanted) : '') +
+    '\nYou: ' + distC + ' m from Ghanta Ghar';
+}
+function zoomFullMap(factor, px, py) {
+  const { w, h } = fullMapSize();
+  const ax = px == null ? w / 2 : px, ay = py == null ? h / 2 : py;
+  const [bx, bz] = mapUnproject(ax, ay, fullMap.cx, fullMap.cz, fullMap.scale, w, h);
+  fullMap.scale = clampMapZoom(fullMap.scale * factor, fullMap.fit);
+  const [nx, nz] = mapUnproject(ax, ay, fullMap.cx, fullMap.cz, fullMap.scale, w, h);
+  fullMap.cx += bx - nx; fullMap.cz += bz - nz;
+  drawFullMap();
+}
+{ // map gestures: drag = pan, pinch / wheel = zoom, plain tap = close
+  const c = $('fullMap'), pts = new Map();
+  let downAt = 0, moved = 0, pinchD = 0, pinched = false;
+  const at = e => {
+    const r = c.getBoundingClientRect();
+    return rotated ? { x: e.clientY - r.top, y: r.right - e.clientX } : { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  c.addEventListener('pointerdown', e => {
+    e.preventDefault(); initAudio();
+    try { c.setPointerCapture(e.pointerId); } catch (err) { /* finger already lifted */ }
+    pts.set(e.pointerId, at(e));
+    if (pts.size === 1) { downAt = performance.now(); moved = 0; pinched = false; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); pinched = true; }
+  });
+  c.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    const prev = pts.get(e.pointerId), now = at(e);
+    pts.set(e.pointerId, now);
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchD > 0 && d > 0) zoomFullMap(d / pinchD, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      pinchD = d; moved = 99; return;
+    }
+    const dx = now.x - prev.x, dy = now.y - prev.y;
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > 6) { fullMap.cx -= dx / fullMap.scale; fullMap.cz -= dy / fullMap.scale; drawFullMap(); }
+  });
+  const lift = e => {
+    const wasTap = pts.size === 1 && !pinched && moved <= 6 && performance.now() - downAt < 400;
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinchD = 0;
+    if (wasTap && e.type === 'pointerup') closeFullMap(); // tap the map to close
+  };
+  c.addEventListener('pointerup', lift);
+  c.addEventListener('pointercancel', lift);
+  c.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); zoomFullMap(e.deltaY < 0 ? 1.18 : 1 / 1.18, p.x, p.y); }, { passive: false });
+  c.addEventListener('contextmenu', e => e.preventDefault());
+}
+
 /* ---------- screens ---------- */
 function show(id) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  for (const s of ['startScreen', 'missionScreen', 'shopScreen', 'upgradeScreen', 'pauseScreen', 'reviveScreen', 'endScreen']) $(s).hidden = s !== id;
+  for (const s of ['startScreen', 'missionScreen', 'shopScreen', 'upgradeScreen', 'pauseScreen', 'fullMapScreen', 'reviveScreen', 'endScreen']) $(s).hidden = s !== id;
 }
 const SPEAKER = '<svg viewBox="0 0 20 20"><path d="M3 7h3l4-4v14l-4-4H3z"/><path d="M13 7a4 4 0 0 1 0 6M15 4.500a7.500 7.500 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.600"/></svg>';
 const SPEAKER_OFF = '<svg viewBox="0 0 20 20"><path d="M3 7h3l4-4v14l-4-4H3z"/><path d="M12.500 7l5 6M17.500 7l-5 6" fill="none" stroke="currentColor" stroke-width="1.800"/></svg>';
@@ -5353,8 +5604,9 @@ function readKeys() {
   input.sprint = !!k('ShiftLeft', 'ShiftRight');
 }
 window.addEventListener('keydown', e => {
+  if (G.state === 'map') { if (e.code === 'KeyM' || e.code === 'KeyP' || e.code === 'Escape') closeFullMap(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { if (G.state === 'play') pauseGame(); else if (G.state === 'paused') resumeGame(); return; }
-  if (e.code === 'KeyM') { toggleMute(); return; }
+  if (e.code === 'KeyM') { openFullMap(); return; } // UPDATE v11: M = full map
   if (G.state !== 'play') return;
   if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
@@ -5458,6 +5710,15 @@ $('menuBtn').addEventListener('click', () => {
   if (m) openMissions();
 });
 $('pauseBtn').addEventListener('click', pauseGame);
+$('mapBtn').addEventListener('click', e => { initAudio(); openFullMap(); e.currentTarget.blur(); });
+$('map').addEventListener('click', () => { initAudio(); openFullMap(); }); // tap minimap = full map
+$('pauseMapBtn').addEventListener('click', () => { initAudio(); openFullMap(); });
+$('mapCloseBtn').addEventListener('click', closeFullMap);
+$('mapZoomIn').addEventListener('click', () => zoomFullMap(1.45));
+$('mapZoomOut').addEventListener('click', () => zoomFullMap(1 / 1.45));
+$('mapCenterBtn').addEventListener('click', () => { fullMap.cx = P.x; fullMap.cz = P.z; fullMap.scale = clampMapZoom(Math.max(fullMap.scale, fullMap.fit * 3), fullMap.fit); drawFullMap(); });
+$('mapFitBtn').addEventListener('click', () => { fitFullMap(); drawFullMap(); });
+$('fullMapScreen').addEventListener('pointerdown', e => { if (e.target === $('fullMapScreen')) closeFullMap(); }); // tap outside card closes
 $('muteBtn').addEventListener('click', e => { toggleMute(); e.currentTarget.blur(); });
 $('startMute').addEventListener('click', toggleMute);
 $('pauseMute').addEventListener('click', toggleMute);
@@ -5502,7 +5763,8 @@ function loop(now) {
     updateHud();
   } else if (G.state === 'title') { titleStep(dt); watchSpeed(ms); }
   else if (G.state === 'over' || G.state === 'revive') overStep(dt);
-  const frozen = G.state === 'paused' || G.state === 'upgrade';
+  const frozen = G.state === 'paused' || G.state === 'upgrade' || G.state === 'map'; // UPDATE v11: map pauses the game
+  if (G.state === 'map' && (resized || now - fullMap.drawnAt > 220)) drawFullMap();
   fadeWords(frozen ? 0 : dt);
   if (now - shopTick > 500 && !$('shopScreen').hidden) { shopTick = now; paintShopAd(); }
   if (!frozen || resized) render(dt, now / 1000);
