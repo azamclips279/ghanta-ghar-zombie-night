@@ -255,7 +255,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>Ghanta Ghar: Zombie Night</h1>
       <div class="urdu">Clock Tower</div>
       <p class="tag">3D zombie night in Faisalabad</p>
-      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. Drive cars, bikes and cycles across the whole city, complete the missions, or defend the Clock Tower all night.</p>
+      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. UPDATE v2 — Cars, bikes and cycles are parked right in front of you at spawn! Drive them across the whole city, complete the missions, or defend the Clock Tower all night.</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
@@ -2199,8 +2199,11 @@ function resetVehicles() {
     const a = i * Math.PI / 4 + .39, rad = rr + (i % 2 ? 4.6 : -4.6);
     add(i % 3 === 2 ? 'bike' : 'car', Math.cos(a) * rad, Math.sin(a) * rad, a + Math.PI / 2);
   }
-  // one of each near the tower so driving starts right away
-  add('car', 13, 15, -Math.PI / 2); add('bike', -14, 13, Math.PI / 2); add('cycle', 16, -9, Math.PI);
+  // one of each DIRECTLY IN FRONT of spawn (player spawns at 0,21.5 facing -z/north
+  // to the tower; portrait phone half-FOV is only ~18deg, so keep them within x -3..3)
+  add('car', 2.2, 12, Math.PI); vehicles[vehicles.length-1].parts = carParts('#ff2222');
+  add('bike', -2.2, 13, 0);
+  add('cycle', -0.5, 8.8, Math.PI / 2);
 }
 function nearestVehicle() {
   let best = null, bd = 3.6;
@@ -2335,7 +2338,7 @@ function newNight() {
   seedPlayerFlow(P.x, P.z);
   [1, 3, 2, 1, 3, 1, 3].forEach(lane => spawnZombie('walker', lane, 28, 46));
   sfx.chime(2);
-  banner('12:00 AM', HOUR_LINES[0]);
+  banner('12:00 AM', 'Red car, bike and cycle are right in front of you — walk to one and press F / tap CAR');
 }
 
 /* ---------- zombies ---------- */
