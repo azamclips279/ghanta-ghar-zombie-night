@@ -130,7 +130,14 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 #medBtn svg{fill:#ff6b6b}
 #medBtn b{position:absolute;right:-3px;top:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--paper);font:700 11px/18px var(--body);color:#2a1600;text-shadow:none}
 #medBtn.glow{box-shadow:0 0 0 3px #ff6b6b,0 0 18px #ff6b6b}
-#carBtn{left:calc(var(--safe-l) + 10px);bottom:calc(120px + var(--safe-b));width:64px;height:64px;font:700 13px var(--body);color:var(--lamp);border-color:rgba(255,196,92,.8)}
+#carBtn{left:calc(var(--safe-l) + 10px);bottom:calc(120px + var(--safe-b));width:72px;height:72px;font:800 15px var(--body);color:#2a1600;background:var(--lamp);border-color:#fff;box-shadow:0 0 0 3px rgba(255,196,92,.45),0 6px 18px rgba(0,0,0,.5);z-index:5}
+.drive-btn{width:68px;height:68px;font:800 13px var(--body);color:var(--paper);z-index:5}
+.drive-btn.down{background:var(--lamp);color:#2a1600}
+#gasBtn{right:calc(var(--safe-r) + 10px);bottom:calc(110px + var(--safe-b));background:rgba(46,140,60,.75)}
+#brakeBtn{right:calc(var(--safe-r) + 88px);bottom:calc(24px + var(--safe-b));background:rgba(180,40,50,.75)}
+#leftBtn{left:calc(var(--safe-l) + 10px);bottom:calc(24px + var(--safe-b))}
+#rightBtn{left:calc(var(--safe-l) + 88px);bottom:calc(24px + var(--safe-b))}
+#game.driving #fireBtn,#game.driving #reloadBtn,#game.driving #swapBtn,#game.driving #bombBtn,#game.driving #scopeBtn{display:none}
 #carPrompt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(76px + var(--safe-b));padding:6px 14px;border-radius:8px;background:rgba(10,12,32,.78);border:1.5px solid rgba(255,196,92,.65);font:700 14px var(--body);color:var(--lamp);white-space:nowrap}
 #game.mouse #medBtn::after{content:"H";position:absolute;left:-4px;top:-4px;font:700 11px var(--body);color:#2a1600;background:var(--paper);border-radius:4px;padding:1px 5px;text-shadow:none}
 #game.mouse #bombBtn{bottom:calc(94px + var(--safe-b))}
@@ -243,6 +250,10 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
     <button class="round" id="scopeBtn" type="button" aria-label="Scope"><svg viewBox="0 0 24 24"><path d="M11 1h2v4.100A7 7 0 0 1 18.900 11H23v2h-4.100a7 7 0 0 1-5.900 5.900V23h-2v-4.100A7 7 0 0 1 5.100 13H1v-2h4.100A7 7 0 0 1 11 5.100zm1 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3.500a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3z"/></svg></button>
     <button class="round" id="medBtn" type="button" aria-label="Use a first-aid kit"><svg viewBox="0 0 24 24"><path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/></svg><b id="medText">1</b></button>
     <button class="round" id="carBtn" type="button" aria-label="Enter or exit vehicle" hidden>CAR</button>
+    <button class="round drive-btn" id="leftBtn" type="button" aria-label="Steer left" hidden>&#9664;</button>
+    <button class="round drive-btn" id="rightBtn" type="button" aria-label="Steer right" hidden>&#9654;</button>
+    <button class="round drive-btn" id="brakeBtn" type="button" aria-label="Brake or reverse" hidden>BRAKE</button>
+    <button class="round drive-btn" id="gasBtn" type="button" aria-label="Accelerate" hidden>GAS</button>
     <div id="carPrompt" hidden></div>
     <button class="round" id="bellBtn" type="button" aria-label="Ring the tower bell"><span><svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2v.600c3 .900 4.600 3.600 4.600 7v4l2 3H3.400l2-3v-4c0-3.400 1.600-6.100 4.600-7V4a2 2 0 0 1 2-2zm-2.500 18h5a2.500 2.500 0 0 1-5 0z"/></svg></span></button>
   </div>
@@ -255,12 +266,12 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>Ghanta Ghar: Zombie Night</h1>
       <div class="urdu">Clock Tower</div>
       <p class="tag">3D zombie night in Faisalabad</p>
-      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. UPDATE v2 — Cars, bikes and cycles are parked right in front of you at spawn! Drive them across the whole city, complete the missions, or defend the Clock Tower all night.</p>
+      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. UPDATE v3 — Tap the big CAR button to get in the red car, then hold GAS to drive! Cars, bikes and cycles are parked right in front of you at spawn.</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
-        <dt>Phone</dt><dd>Move with your left thumb (push it fully forward to run). Swipe on the right to look around. Walk up to a car, bike or cycle and tap the CAR button to drive it; tap again to get out. Fire, bomb, scope, first-aid and bell buttons are on the right.</dd>
-        <dt>Computer</dt><dd>WASD + mouse, click to shoot, right-click for scope, G bomb, H first-aid, E bell, R reload, Q switch gun, Shift to run. Press F near a car, bike or cycle to drive; WASD drives, F gets out.</dd>
+        <dt>Phone</dt><dd>Move with your left thumb (push it fully forward to run). Swipe on the right to look around. Tap the big CAR button to get in. Hold GAS to drive, BRAKE to stop/reverse, arrows to steer — or use the left thumb stick. Tap OUT to get out. Fire, bomb, scope, first-aid and bell buttons are on the right.</dd>
+        <dt>Computer</dt><dd>WASD + mouse, click to shoot, right-click for scope, G bomb, H first-aid, E bell, R reload, Q switch gun, Shift to run. Press F (or click CAR) to get in; W drives, S brakes/reverses, A/D steer, F gets out.</dd>
       </dl>
       <div class="pair">
         <button class="btn" id="missionsBtn" type="button">Missions</button>
@@ -2201,12 +2212,12 @@ function resetVehicles() {
   }
   // one of each DIRECTLY IN FRONT of spawn (player spawns at 0,21.5 facing -z/north
   // to the tower; portrait phone half-FOV is only ~18deg, so keep them within x -3..3)
-  add('car', 2.2, 12, Math.PI); vehicles[vehicles.length-1].parts = carParts('#ff2222');
-  add('bike', -2.2, 13, 0);
-  add('cycle', -0.5, 8.8, Math.PI / 2);
+  add('car', 1.8, 13, Math.PI / 2); vehicles[vehicles.length-1].parts = carParts('#ff2222');
+  add('bike', -2.6, 12.5, Math.PI / 2);
+  add('cycle', -0.5, 9.5, Math.PI / 2);
 }
-function nearestVehicle() {
-  let best = null, bd = 3.6;
+function nearestVehicle(maxD = 3.6) {
+  let best = null, bd = maxD;
   for (const v of vehicles) { const d = Math.hypot(v.x - P.x, v.z - P.z); if (d < bd) { bd = d; best = v; } }
   return best;
 }
@@ -2224,34 +2235,36 @@ function toggleVehicle() {
     sfx.pickup();
     return;
   }
-  const v = nearestVehicle();
-  if (!v) return;
+  const v = nearestVehicle(20);
+  if (!v) { popup('WALK TO A CAR FIRST'); return; }
   P.car = v; v.speed = 0;
   P.x = v.x; P.z = v.z; P.yaw = P.body = P.legs = v.yaw; P.pitch = .02; P.stride = 0;
   input.fire = input.aim = false;
   popup('DRIVING ' + VEHICLE_TYPES[v.kind].name.toUpperCase());
-  banner(VEHICLE_TYPES[v.kind].name, touchDevice ? 'Left thumb drives — tap CAR to get out' : 'WASD drives, Shift boosts, F gets out');
+  banner(VEHICLE_TYPES[v.kind].name, touchDevice ? 'Hold GAS to drive — arrows steer, OUT gets out' : 'W drives, A/D steer, S brakes, F gets out');
   sfx.horn();
 }
 function updateDriving(dt) {
   const v = P.car, T = VEHICLE_TYPES[v.kind];
-  const throttle = input.y, steer = input.x;
+  let throttle = drive.gas ? 1 : drive.brake ? -1 : input.y;
+  const steer = drive.left ? -1 : drive.right ? 1 : input.x;
+  if (throttle && Math.abs(throttle) < .55) throttle = Math.sign(throttle) * .55; // small stick push still drives
   const top = input.sprint || touchDevice && throttle > .95 ? T.boost : T.max;
   if (throttle > .05) v.speed += T.accel * throttle * dt * (v.speed < 0 ? 2.2 : 1);
   else if (throttle < -.05) v.speed += (v.speed > .5 ? -T.accel * 1.7 : -T.accel * .55) * -throttle * dt;
   v.speed -= v.speed * (throttle ? .12 : .55) * dt; // rolling drag / engine braking
   v.speed = clamp(v.speed, -T.rev, top);
   if (Math.abs(v.speed) < .04 && !throttle) v.speed = 0;
-  const turn = steer * T.grip * clamp(Math.abs(v.speed) / 9, 0, 1) * (v.speed < 0 ? -1 : 1);
+  const turn = steer * T.grip * clamp(Math.abs(v.speed) / 9, throttle ? .38 : 0, 1) * (v.speed < 0 ? -1 : 1); // can steer out even when stuck/slow
   v.yaw = wrapA(v.yaw + turn * dt);
   const px = v.x, pz = v.z;
   moveBody(v, Math.cos(v.yaw) * v.speed * dt, Math.sin(v.yaw) * v.speed * dt);
   const moved = Math.hypot(v.x - px, v.z - pz), want = Math.abs(v.speed) * dt;
-  if (want > .01 && moved < want * .45 && Math.abs(v.speed) > 5) { // hit a wall or shopfront
+  if (want > .01 && moved < want * .2 && Math.abs(v.speed) > 7) { // hard head-on hit only; sliding along a wall keeps speed so you can steer away
     G.shake = Math.max(G.shake, .3); sfx.tower();
     burst(v.x + Math.cos(v.yaw) * 1.6, .6, v.z + Math.sin(v.yaw) * 1.6, 8, SPARK, 2.4, .1, .4, 8, true);
-    v.speed *= .25;
-  } else if (want > .01 && moved < want * .45) v.speed *= .5;
+    v.speed *= .45;
+  }
   P.x = v.x; P.z = v.z; P.yaw = P.body = P.legs = v.yaw; P.stride = 0; P.phase = v.kind === 'cycle' ? P.phase + v.speed * dt * 1.6 : 0;
   if (Math.abs(v.speed) > T.runOver) for (const z of zombies) { // run them over
     if (z.dead > 0 || z.rise < 1) continue;
@@ -2316,6 +2329,7 @@ const P = { wall: .45 };
 const mods = {};
 const zombies = [], pickups = [], spits = [], particles = [], tracers = [], nums = [];
 const input = { x: 0, y: 0, fire: false, sprint: false, aim: false };
+const drive = { gas: false, brake: false, left: false, right: false };
 const cam = { x: 0, y: 8, z: 30, fx: 0, fy: 0, fz: -1, k: 1 };
 let taken = {}, rickshaw = null, target = null;
 const wrapA = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
@@ -2338,7 +2352,7 @@ function newNight() {
   seedPlayerFlow(P.x, P.z);
   [1, 3, 2, 1, 3, 1, 3].forEach(lane => spawnZombie('walker', lane, 28, 46));
   sfx.chime(2);
-  banner('12:00 AM', 'Red car, bike and cycle are right in front of you — walk to one and press F / tap CAR');
+  banner('12:00 AM', 'Tap the big CAR button, then hold GAS to drive!');
 }
 
 /* ---------- zombies ---------- */
@@ -3645,12 +3659,17 @@ function updateHud() {
   hudSet('charge', G.charge.toFixed(2), v => { $('bellBtn').style.setProperty('--charge', v); });
   hudSet('ready', G.charge >= 1, v => { $('bellBtn').classList.toggle('ready', v); });
   hudSet('on', !!target, v => { $('cross').classList.toggle('on', v); });
-  { const near = !P.car && G.state === 'play' ? nearestVehicle() : null;
-    const label = P.car ? VEHICLE_TYPES[P.car.kind].name + ' · ' + Math.round(Math.abs(P.car.speed) * 3.6) + ' km/h · ' + (touchDevice ? 'tap CAR to get out' : 'F to get out')
+  { const near = !P.car && G.state === 'play' ? nearestVehicle(20) : null;
+    const label = P.car ? VEHICLE_TYPES[P.car.kind].name + ' · ' + Math.round(Math.abs(P.car.speed) * 3.6) + ' km/h · ' + (touchDevice ? 'hold GAS to drive' : 'W drives, F gets out')
       : near ? (touchDevice ? 'Tap CAR to drive the ' : 'Press F to drive the ') + VEHICLE_TYPES[near.kind].name : '';
     hudSet('carPrompt', label, v => { $('carPrompt').hidden = !v; $('carPrompt').textContent = v; });
-    hudSet('carBtn', !!(P.car || near), v => { $('carBtn').hidden = !v; });
-    hudSet('carBtnText', P.car ? 'OUT' : 'CAR', v => { $('carBtn').textContent = v; }); }
+    hudSet('carBtn', G.state === 'play', v => { $('carBtn').hidden = !v; });
+    hudSet('carBtnText', P.car ? 'OUT' : 'CAR', v => { $('carBtn').textContent = v; });
+    hudSet('driving', !!P.car && G.state === 'play', v => {
+      $('game').classList.toggle('driving', v);
+      for (const id of ['gasBtn','brakeBtn','leftBtn','rightBtn']) $(id).hidden = !v;
+      if (!v) drive.gas = drive.brake = drive.left = drive.right = false;
+    }); }
   hudSet('gap', Math.round([6, 15, 3, 7, 9, 12][P.gun] + P.stride * 9 + P.kick * 6), v => { $('cross').style.setProperty('--gap', v + 'px'); });
   hudSet('mark', G.hit > 0 ? (G.hitHead ? 2 : 1) : 0, v => { const m = $('hitmark'); m.style.opacity = v ? 1 : 0; m.style.color = v === 2 ? '#ff5a5a' : '#fff'; });
   hudSet('hurt', G.hurt.toFixed(1), v => { $('hurtdir').style.opacity = v; });
@@ -3902,6 +3921,7 @@ function lookBy(dx, dy, k) {
 }
 function releaseInput() {
   input.x = input.y = 0; input.fire = input.sprint = input.aim = false;
+  drive.gas = drive.brake = drive.left = drive.right = false;
   keys.clear(); stick = swipe = trigger = null; dragging = false;
   $('joy').hidden = $('knob').hidden = true;
   $('fireBtn').classList.remove('down');
@@ -3999,6 +4019,17 @@ tapButton('bombBtn', throwBomb);
 tapButton('medBtn', useKit);
 tapButton('scopeBtn', () => { if (G.state === 'play') input.aim = !input.aim; });
 tapButton('carBtn', toggleVehicle);
+function holdButton(id, key) {
+  const el = $(id);
+  const on = e => { e.preventDefault(); initAudio(); drive[key] = true; el.classList.add('down');
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* finger already lifted */ } };
+  const off = () => { drive[key] = false; el.classList.remove('down'); };
+  el.addEventListener('pointerdown', on);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n => el.addEventListener(n, off));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+holdButton('gasBtn', 'gas'); holdButton('brakeBtn', 'brake');
+holdButton('leftBtn', 'left'); holdButton('rightBtn', 'right');
 
 // keyboard
 function readKeys() {
