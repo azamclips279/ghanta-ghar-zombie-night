@@ -138,6 +138,10 @@ button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
 #leftBtn{left:calc(var(--safe-l) + 10px);bottom:calc(24px + var(--safe-b))}
 #rightBtn{left:calc(var(--safe-l) + 88px);bottom:calc(24px + var(--safe-b))}
 #game.driving #fireBtn,#game.driving #reloadBtn,#game.driving #swapBtn,#game.driving #bombBtn,#game.driving #scopeBtn{display:none}
+#wantedText{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + var(--safe-b));font-size:22px;letter-spacing:3px;color:#ffd23c;text-shadow:0 0 8px rgba(255,80,80,.9),0 2px 0 #000;pointer-events:none}
+#hornBtn{left:calc(var(--safe-l) + 10px);bottom:calc(204px + var(--safe-b));width:64px;height:64px;font:800 12px var(--body);color:#2a1600;background:rgba(255,196,92,.88);z-index:5}
+#radioBtn{left:calc(var(--safe-l) + 86px);bottom:calc(204px + var(--safe-b));width:64px;height:64px;font:800 11px var(--body);color:var(--paper);background:rgba(90,50,160,.78);z-index:5}
+#sunBtn{font-size:19px}
 #carPrompt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(76px + var(--safe-b));padding:6px 14px;border-radius:8px;background:rgba(10,12,32,.78);border:1.5px solid rgba(255,196,92,.65);font:700 14px var(--body);color:var(--lamp);white-space:nowrap}
 #game.mouse #medBtn::after{content:"H";position:absolute;left:-4px;top:-4px;font:700 11px var(--body);color:#2a1600;background:var(--paper);border-radius:4px;padding:1px 5px;text-shadow:none}
 #game.mouse #bombBtn{bottom:calc(94px + var(--safe-b))}
@@ -226,6 +230,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
     </div>
     <div id="corner">
       <div class="btnrow">
+        <button class="icon-btn" id="sunBtn" type="button" aria-label="Day or night">&#9728;</button>
         <button class="icon-btn" id="muteBtn" type="button" aria-label="Turn sound off"></button>
         <button class="icon-btn touch-only" id="rotBtn" type="button" aria-label="Rotate the screen"><svg viewBox="0 0 20 20"><path d="M10 3a7 7 0 0 1 6.600 4.700l1.700-.600-1 4.800-3.700-3.200 1.300-.400A5 5 0 0 0 10 5a5 5 0 0 0-4 2L4.600 5.600A7 7 0 0 1 10 3zM3.400 12.300l-1.700.600 1-4.800 3.700 3.200-1.300.400A5 5 0 0 0 10 15a5 5 0 0 0 4-2l1.400 1.400A7 7 0 0 1 10 17a7 7 0 0 1-6.600-4.700z"/></svg></button>
         <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M5 3h4v14H5zM11 3h4v14h-4z"/></svg></button>
@@ -254,6 +259,9 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
     <button class="round drive-btn" id="rightBtn" type="button" aria-label="Steer right" hidden>&#9654;</button>
     <button class="round drive-btn" id="brakeBtn" type="button" aria-label="Brake or reverse" hidden>BRAKE</button>
     <button class="round drive-btn" id="gasBtn" type="button" aria-label="Accelerate" hidden>GAS</button>
+    <button class="round" id="hornBtn" type="button" aria-label="Horn" hidden>HORN</button>
+    <button class="round" id="radioBtn" type="button" aria-label="Radio music" hidden>RADIO</button>
+    <div id="wantedText" hidden></div>
     <div id="carPrompt" hidden></div>
     <button class="round" id="bellBtn" type="button" aria-label="Ring the tower bell"><span><svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2v.600c3 .900 4.600 3.600 4.600 7v4l2 3H3.400l2-3v-4c0-3.400 1.600-6.100 4.600-7V4a2 2 0 0 1 2-2zm-2.500 18h5a2.500 2.500 0 0 1-5 0z"/></svg></span></button>
   </div>
@@ -266,12 +274,12 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>Ghanta Ghar: Zombie Night</h1>
       <div class="urdu">Clock Tower</div>
       <p class="tag">3D zombie night in Faisalabad</p>
-      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. UPDATE v4 — Much bigger Faisalabad zone and slower, easier driving! Tap the big CAR button to get in the red car, then hold GAS to drive across the whole city.</p>
+      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. UPDATE v5 — Day and night, people walking in the bazaars, police chase stars, money bundles, stunt ramps, horn and car radio! Tap CAR, hold GAS, hit a ramp — but do not hit people, police will chase you!</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
-        <dt>Phone</dt><dd>Move with your left thumb (push it fully forward to run). Swipe on the right to look around. Tap the big CAR button to get in. Hold GAS to drive, BRAKE to stop/reverse, arrows to steer — or use the left thumb stick. Tap OUT to get out. Fire, bomb, scope, first-aid and bell buttons are on the right.</dd>
-        <dt>Computer</dt><dd>WASD + mouse, click to shoot, right-click for scope, G bomb, H first-aid, E bell, R reload, Q switch gun, Shift to run. Press F (or click CAR) to get in; W drives, S brakes/reverses, A/D steer, F gets out.</dd>
+        <dt>Phone</dt><dd>Move with your left thumb (push it fully forward to run). Swipe on the right to look around. Tap the big CAR button to get in. Hold GAS to drive, BRAKE to stop/reverse, arrows to steer — or use the left thumb stick. Tap OUT to get out. While driving, HORN scares people and zombies, RADIO plays music. The sun button (top right) changes day/night.</dd>
+        <dt>Computer</dt><dd>WASD + mouse, click to shoot, right-click for scope, G bomb, H first-aid, E bell, R reload, Q switch gun, Shift to run. Press F (or click CAR) to get in; W drives, S brakes/reverses, A/D steer, F gets out, B horn, T radio.</dd>
       </dl>
       <div class="pair">
         <button class="btn" id="missionsBtn" type="button">Missions</button>
@@ -476,6 +484,10 @@ const sfx = {
   groan(v) { if (throttled('groan', 1.1)) return; const f = rand(75, 130); tone(f, .9, 'sawtooth', .075 * v, f * .6); tone(f * 1.5, .7, 'triangle', .03 * v, f); },
   spit() { if (throttled('spit', .2)) return; noise(.12, .14, 1500, 'bandpass'); },
   horn() { [0, .22].forEach(d => { tone(440, .17, 'square', .06, null, d); tone(554, .17, 'square', .05, null, d); }); },
+  carHorn() { if (throttled('carHorn', .35)) return; [370, 466].forEach(f => tone(f, .38, 'square', .11)); noise(.3, .05, 900, 'bandpass'); },
+  siren(hi, v) { tone(hi ? 950 : 700, .28, 'triangle', .05 * v, hi ? 700 : 950); },
+  stunt() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .14, null, i * .07)); },
+  scream(v) { if (throttled('scream', 1.4)) return; tone(1150, .7, 'sawtooth', .06 * v, 1750); tone(1725, .7, 'sine', .04 * v, 2400); },
   bell() { bellStroke(0, 1.5); noise(.5, .3, 400); },
   chime(n) { for (let i = 0; i < n; i++) bellStroke(i * .5, .6); },
   win() { [392, 494, 587, 784, 988].forEach((f, i) => tone(f, .5, 'triangle', .16, null, i * .14)); },
@@ -2082,7 +2094,7 @@ function reachFor(g, sz, out) { // the wrist stops a hand's breadth short of wha
 function drawPlayer(P) {
   if (P.car && P.car.kind !== 'car') { // riding a bike or cycle: seated, hands on the handlebar
     POSE.x = P.x - Math.cos(P.body) * .18; POSE.z = P.z - Math.sin(P.body) * .18; POSE.yaw = P.body; POSE.legYaw = P.body;
-    POSE.fall = 0; POSE.y = P.car.kind === 'bike' ? .12 : .18; POSE.phase = 0; POSE.stride = 0; POSE.lean = .22;
+    POSE.fall = 0; POSE.y = (P.car.kind === 'bike' ? .12 : .18) + (P.car.y || 0); POSE.phase = 0; POSE.stride = 0; POSE.lean = .22;
     POSE.headPitch = 0; POSE.headRoll = 0; POSE.sit = P.car.kind === 'cycle' ? 2 : 1; POSE.ik = null; POSE.phase = P.phase;
     arm(POSE.armL, 0, .95, .3, .12); arm(POSE.armR, 0, .95, .3, -.12);
     glowAdd = .12;
@@ -2124,6 +2136,9 @@ const ZTYPES = {
   runner: { hp: 26, speed: 3.9, dmg: 6, reach: 1.2, rate: .95, tower: 5, score: 15, size: .96, r: .38 },
   pehlwan: { hp: 200, speed: 1.45, dmg: 18, reach: 1.65, rate: 1.5, tower: 18, score: 40, size: 1.3, r: .62 },
   paan: { hp: 55, speed: 1.6, dmg: 8, reach: 13, rate: 2.6, tower: 6, score: 25, size: 1.02, r: .42 },
+  crawler: { hp: 24, speed: 2.7, dmg: 7, reach: 1.15, rate: .85, tower: 4, score: 20, size: .84, r: .36 },
+  armored: { hp: 170, speed: 1.25, dmg: 15, reach: 1.4, rate: 1.3, tower: 14, score: 45, size: 1.14, r: .5 },
+  screamer: { hp: 42, speed: 2.05, dmg: 6, reach: 1.2, rate: 1.1, tower: 5, score: 35, size: .98, r: .4 },
   boss: { hp: 2600, speed: 1.3, dmg: 26, reach: 2.5, rate: 1.7, tower: 36, score: 500, size: 1.75, r: 1 }
 };
 const FAR_FIGURE = 26; // beyond this many metres a zombie is drawn with the cheap body
@@ -2142,6 +2157,9 @@ function zombieLook(type) {
   if (type === 'runner') Object.assign(L, { bulk: .84, hem: false, eyes: hex('#ffae2e'), shirt: hex('#b33a3a'), sleeve: hex('#b33a3a') });
   if (type === 'pehlwan') Object.assign(L, { bulk: 1.45, chest: skin, sleeve: null, hem: true, shirt: hex('#b89a5e'), hair: null, ribs: null, scar: hex('#5a1418'), sash: hex('#7a1f2b'), turban: hex('#c22f3d'), trouser: hex('#b89a5e'), mustache: hex('#1c1512'), stain: null, eyes: hex('#ffd23c') });
   if (type === 'paan') Object.assign(L, { belly: true, ribs: null, mouth: hex('#ff2a2a'), mouthGlow: 1.2, shirt: hex('#b7ad94'), sleeve: hex('#b7ad94'), stain: hex('#b3161f'), hem: true });
+  if (type === 'crawler') Object.assign(L, { bulk: .8, hem: false, eyes: hex('#7dff4a'), shirt: hex('#3d5a3a'), sleeve: hex('#3d5a3a'), hair: null, ribs: hex('#cfc8a8') });
+  if (type === 'armored') Object.assign(L, { bulk: 1.28, hem: false, vest: hex('#5a6270'), cap: hex('#39404e'), shirt: hex('#2e3a2e'), sleeve: hex('#2e3a2e'), eyes: hex('#ff8a3d'), stain: null, ribs: null });
+  if (type === 'screamer') Object.assign(L, { bulk: .82, hem: true, mouth: hex('#c04dff'), mouthGlow: 1.6, shirt: hex('#8a2a6b'), sleeve: hex('#8a2a6b'), eyes: hex('#ff4dff'), hair: hex('#2a1030') });
   if (type === 'boss') Object.assign(L, { bulk: 1.34, head: 1.17, hem: true, shirt: hex('#33163c'), sleeve: hex('#33163c'), vest: hex('#8b6a1f'), trouser: hex('#1c1a24'), turban: hex('#20141f'), mustache: hex('#d9d4cc'), eyes: hex('#ff3b30'), stain: null });
   return L;
 }
@@ -2150,11 +2168,16 @@ function drawZombie(z, t) {
   const rise = 1 - z.rise, die = z.dead > 0 ? Math.min(1, z.dead / .5) : 0;
   POSE.x = z.x; POSE.z = z.z; POSE.yaw = z.yaw; POSE.legYaw = z.yaw;
   POSE.fall = die * die * 1.5 * z.fallDir;
-  POSE.y = -rise * 1.9 * L.size + die * .14 * L.size - Math.max(0, z.dead - 1.3) * .45;
+  POSE.y = -rise * 1.9 * L.size + die * .14 * L.size - Math.max(0, z.dead - 1.3) * .45 + (type === 'crawler' && !die ? -.34 : 0);
   POSE.phase = z.phase; POSE.stride = z.moving * (type === 'runner' ? .85 : type === 'boss' ? .42 : .48);
-  POSE.lean = (type === 'runner' ? .55 : type === 'pehlwan' ? .1 : type === 'boss' ? .2 : .32) - (z.hit > 0 ? z.hit * 1.6 : 0);
+  POSE.lean = (type === 'runner' ? .55 : type === 'pehlwan' ? .1 : type === 'boss' ? .2 : type === 'crawler' ? .95 : .32) - (z.hit > 0 ? z.hit * 1.6 : 0);
   POSE.headPitch = .08 + Math.sin(wob * .7) * .1; POSE.headRoll = Math.sin(wob * .45) * (type === 'walker' ? .38 : .12);
-  if (type === 'runner') {
+  if (type === 'crawler') {
+    const sw = Math.sin(z.phase * 1.6) * z.moving;
+    arm(POSE.armL, 0, 1.5 + sw * .7, .25, .3); arm(POSE.armR, 0, 1.5 - sw * .7, .25, -.3);
+  } else if (type === 'screamer') {
+    arm(POSE.armL, 0, 2.7 + Math.sin(wob * 3) * .3, .3, .45); arm(POSE.armR, 0, 2.7 - Math.sin(wob * 3) * .3, .3, -.45);
+  } else if (type === 'runner') {
     const sw = Math.sin(z.phase) * z.moving;
     arm(POSE.armL, 0, .5 + sw * 1.1, 1.15, .1); arm(POSE.armR, 0, .5 - sw * 1.1, 1.15, -.1);
   } else if (type === 'pehlwan') {
@@ -2176,8 +2199,9 @@ function drawZombie(z, t) {
 
 /* ---------- rickshaw, pickups, spit and the tower's clock hands ---------- */
 const partColour = {};
-function drawVehicle(parts, x, z, yaw, t) {
-  root(VEH, x, Math.abs(Math.sin(t * 22)) * .03, z, yaw);
+function drawVehicle(parts, x, z, yaw, t, y = 0, pitchV = 0) {
+  root(VEH, x, y + Math.abs(Math.sin(t * 22)) * .03, z, yaw);
+  if (pitchV) pitch(VEH, pitchV);
   for (const [kind, px, py, pz, l, h, w, c, e] of parts) {
     const col = partColour[c] || (partColour[c] = hex(c));
     if (kind === 'box') put('box', VEH, px, py, pz, l, h, w, col, e || .08);
@@ -2195,7 +2219,7 @@ const CAR_COLOURS = ['#c22f3d', '#2f6fd1', '#e8e4da', '#f0a531', '#2f9d5b', '#8a
 const vehicles = [];
 function resetVehicles() {
   vehicles.length = 0;
-  const add = (kind, x, z, yaw) => vehicles.push({ kind, x, z, yaw, speed: 0, wall: VEHICLE_TYPES[kind].wall,
+  const add = (kind, x, z, yaw) => vehicles.push({ kind, x, z, yaw, speed: 0, y: 0, vy: 0, air: false, airT: 0, pitchV: 0, wall: VEHICLE_TYPES[kind].wall,
     parts: kind === 'car' ? carParts(CAR_COLOURS[vehicles.length % CAR_COLOURS.length]) : kind === 'bike' ? MOTORBIKE : CYCLE, home: [x, z, yaw] });
   BAZAARS.forEach((b, i) => {
     const at = (r, side) => [b.cx * r - b.cz * side, b.cz * r + b.cx * side];
@@ -2227,6 +2251,7 @@ function nearestVehicle(maxD = 3.6) {
 function toggleVehicle() {
   if (G.state !== 'play' || P.hp <= 0) return;
   if (P.car) {
+    if (P.car.y > .4) { popup('WAIT FOR LANDING'); return; }
     if (Math.abs(P.car.speed) > 2.5) { popup('SLOW DOWN FIRST'); return; }
     const v = P.car, side = [-Math.sin(v.yaw), Math.cos(v.yaw)];
     for (const sd of [1, -1]) {
@@ -2240,7 +2265,7 @@ function toggleVehicle() {
   }
   const v = nearestVehicle(20);
   if (!v) { popup('WALK TO A CAR FIRST'); return; }
-  P.car = v; v.speed = 0;
+  P.car = v; v.speed = 0; v.y = 0; v.vy = 0; v.air = false; v.pitchV = 0;
   P.x = v.x; P.z = v.z; P.yaw = P.body = P.legs = v.yaw; P.pitch = .02; P.stride = 0;
   input.fire = input.aim = false;
   popup('DRIVING ' + VEHICLE_TYPES[v.kind].name.toUpperCase());
@@ -2274,6 +2299,15 @@ function updateDriving(dt) {
     const rr = v.kind === 'car' ? 2.3 : 1.5;
     if (Math.hypot(z.x - v.x, z.z - v.z) < rr + ZTYPES[z.type].r)
       damageZombie(z, T.dmg * clamp(Math.abs(v.speed) / T.max, .35, 1.2), false, z.x, 1, z.z);
+  }
+  updateRampAir(v, dt);
+  if (v.y < 1 && Math.abs(v.speed) > 2.2) for (const q of people) { // hitting people brings the police
+    if (q.fall > 0 || Math.hypot(q.x - v.x, q.z - v.z) > (v.kind === 'car' ? 2.1 : 1.3)) continue;
+    q.fall = 4; q.panic = 6; q.yaw = Math.atan2(q.z - v.z, q.x - v.x);
+    burst(q.x, .8, q.z, 6, DUST, 2, .3, .6, 2);
+    cash.push({ x: q.x, y: 1, z: q.z, vx: rand(-2, 2), vy: 4, vz: rand(-2, 2), v: pickFrom([100, 200, 500]), t: 0, spin: rand(0, 6.28), pulled: false });
+    addWanted(1, 'You hit a person!');
+    v.speed *= .82;
   }
   if (Math.abs(v.speed) > 6 && Math.random() < dt * 22)
     burst(v.x - Math.cos(v.yaw) * 1.6, .15, v.z - Math.sin(v.yaw) * 1.6, 1, DUST, .8, .35, .7, 0);
@@ -2339,13 +2373,13 @@ const wrapA = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
 const magSize = i => Math.round(GUNS[i].mag * mods.mag);
 
 function resetNight() {
-  Object.assign(G, { t: 0, hour: 0, kills: 0, score: 0, tower: TOWER_MAX, towerMax: TOWER_MAX, spawn: 1.5, horde: 22, charge: 0, shake: 0, shock: -1, ring: 0, hurt: 0, hurtAngle: 0, hit: 0, hitHead: false, flash: 0, towerHit: 0, warn: 0, rick: 6, flow: 0, groan: 2, over: 0, won: false, winT: 0, mode: 'night', ms: null, mi: 0, ease: 1, rankUp: '', cash: 0, gain: 0, gainT: 0, gunDropped: false, lastMed: -99, stars: 0, hunt: false, boom: 0, boomAt: [0, 0, 0], streak: 0, lastKill: -9 });
+  Object.assign(G, { t: 0, hour: 0, kills: 0, score: 0, tower: TOWER_MAX, towerMax: TOWER_MAX, spawn: 1.5, horde: 22, charge: 0, shake: 0, shock: -1, ring: 0, hurt: 0, hurtAngle: 0, hit: 0, hitHead: false, flash: 0, towerHit: 0, warn: 0, rick: 6, flow: 0, groan: 2, over: 0, won: false, winT: 0, mode: 'night', ms: null, mi: 0, ease: 1, rankUp: '', cash: 0, gain: 0, gainT: 0, gunDropped: false, lastMed: -99, stars: 0, hunt: false, boom: 0, boomAt: [0, 0, 0], streak: 0, lastKill: -9, wanted: 0, wantedCool: 0, calm: 0, bust: 0, policeT: 0, sirenT: 0, sun: 0, sunTarget: 0, dayTimer: 55, radio: 0, hornCool: 0 });
   Object.assign(P, { x: 0, z: 21.5, yaw: -Math.PI / 2, pitch: .01, body: -Math.PI / 2, legs: -Math.PI / 2, phase: 0, stride: 0, hp: 100 + 20 * save.hp, maxHp: 100 + 20 * save.hp, bombs: 2 + save.bombs, bombCool: 0, gun: 0, cool: 0, kick: 0, reloading: 0, reloadTime: 1, fallen: 0, flash: 0, sinceHurt: 99, kits: 1 + save.kits, healCool: 0, special: -1, reserve: 0 });
   Object.assign(mods, { dmg: 1 + .12 * save.dmg, rate: 1, mag: 1, reload: 1, speed: 1, regen: 1, bell: 1, rickshaw: 0, pellets: 0 });
   P.ammo = [30, 6, 5, 0, 0, 0];
   zombies.length = pickups.length = spits.length = particles.length = tracers.length = nums.length = bombs.length = cash.length = rockets.length = 0;
   if (save.ak) { P.special = P.gun = 3; P.ammo[3] = GUNS[3].mag; P.reserve = GUNS[3].total - GUNS[3].mag; G.gunDropped = true; }
-  taken = {}; rickshaw = null; target = null; cam.k = 1; P.car = null; resetVehicles(); G.district = '';
+  taken = {}; rickshaw = null; target = null; cam.k = 1; P.car = null; P.y = 0; resetVehicles(); resetPeople(); resetMoneyPicks(); police.length = 0; G.district = '';
   G.reviveOffered = 0; P.safe = 0;
   dressPlayer();
 }
@@ -2355,7 +2389,7 @@ function newNight() {
   seedPlayerFlow(P.x, P.z);
   [1, 3, 2, 1, 3, 1, 3].forEach(lane => spawnZombie('walker', lane, 28, 46));
   sfx.chime(2);
-  banner('12:00 AM', 'Tap the big CAR button, then hold GAS to drive!');
+  banner('12:00 AM', 'Tap CAR, hold GAS — ramp ahead! Do not hit people!');
 }
 
 /* ---------- zombies ---------- */
@@ -2365,9 +2399,12 @@ function pickLane() {
 }
 function pickType() {
   const h = G.hour, r = Math.random();
-  if (h >= 3 && r < .11) return 'paan';
-  if (h >= 2 && r < .19) return 'pehlwan';
-  if (h >= 1 && r < .12 + Math.min(h, 4) * .055) return 'runner';
+  if (h >= 4 && r < .07) return 'screamer';
+  if (h >= 3 && r < .16) return 'paan';
+  if (h >= 3 && r < .24) return 'armored';
+  if (h >= 2 && r < .34) return 'pehlwan';
+  if (h >= 2 && r < .44) return 'crawler';
+  if (h >= 1 && r < .44 + Math.min(h, 4) * .05) return 'runner';
   return 'walker';
 }
 function spawnZombie(type, lane, rMin = 36, rMax = 76) {
@@ -2391,6 +2428,12 @@ function updateZombie(z, dt) {
     return true;
   }
   const T = ZTYPES[z.type];
+  if (z.type === 'screamer' && z.rise >= 1) { // her scream wakes every zombie nearby
+    z.screamT = (z.screamT === undefined ? rand(2, 5) : z.screamT) - dt;
+    if (z.screamT <= 0) { z.screamT = rand(5, 8); const d0 = Math.hypot(P.x - z.x, P.z - z.z);
+      if (d0 < 45) { sfx.scream(clamp(1 - d0 / 48, .2, 1)); popup('SCREAMER!'); }
+      for (const o of zombies) if (!o.dead && Math.hypot(o.x - z.x, o.z - z.z) < 38) o.aggro = true; }
+  }
   z.hit = Math.max(0, z.hit - dt); z.swing = Math.max(0, z.swing - dt); z.cool -= dt;
   if (z.strike > 0) { z.strike -= dt; if (z.strike <= 0 && z.stun <= 0) landBlow(z); }
   if (z.stun > 0) { z.stun -= dt; z.moving = 0; return true; }
@@ -2421,7 +2464,7 @@ function updateZombie(z, dt) {
     if (z.sideT > 0) { z.sideT -= dt; const ox = wx; wx -= wz * z.side; wz += ox * z.side; }
     z.yaw = angleLerp(z.yaw, Math.atan2(wz, wx), Math.min(1, dt * 7));
     z.moving = Math.min(1, z.moving + dt * 3);
-    const sp = z.speed * (1 + G.hour * .045) * (z.hit > 0 ? .4 : 1) * z.moving, px = z.x, pz = z.z;
+    const sp = z.speed * (1 + G.hour * .045) * (1 - .13 * (G.sun || 0)) * (z.hit > 0 ? .4 : 1) * z.moving, px = z.x, pz = z.z;
     moveBody(z, Math.cos(z.yaw) * sp * dt, Math.sin(z.yaw) * sp * dt);
     const moved = Math.hypot(z.x - px, z.z - pz);
     z.stuck = moved < sp * dt * .3 ? z.stuck + dt : Math.max(0, z.stuck - dt);
@@ -2569,6 +2612,7 @@ function fire() {
 }
 function damageZombie(z, dmg, head, x, y, at) {
   if (z.dead > 0) return;
+  if (z.type === 'armored' && !head) { dmg *= .42; burst(x, y, at, 3, SPARK, 2.2, .09, .3, 8, true); }
   z.hp -= dmg; z.hit = .16; z.aggro = true;
   burst(x, y, at, head ? 7 : 3, BLOOD, head ? 2.6 : 1.8, head ? .14 : .11, .5, 11);
   G.hit = .13; G.hitHead = head;
@@ -2767,6 +2811,7 @@ function step(dt) {
   updateBombs(dt);
   updateRockets(dt);
   updateCash(dt);
+  updateFun(dt);
   if (G.shock >= 0) {
     G.shock += dt * 42;
     for (const z of zombies) if (!z.dead && z.wave !== G.ring && Math.hypot(z.x, z.z) < G.shock) {
@@ -2788,7 +2833,7 @@ function step(dt) {
     const z = zombies[Math.floor(Math.random() * zombies.length)], d = Math.hypot(z.x - P.x, z.z - P.z);
     if (!z.dead && d < 32) sfx.groan(clamp(1 - d / 34, .15, 1));
   }
-  dhol(G.hour);
+  if (G.radio) radioMusic(); else dhol(G.hour);
 }
 function updateEffects(dt) {
   for (let i = particles.length - 1; i >= 0; i--) {
@@ -2848,6 +2893,351 @@ function finishNight(won) {
   showEnd(won, reward);
 }
 
+
+/* ---------- UPDATE v5: people, police, money bundles, ramps, horn, radio, day/night ---------- */
+const clampWanted = n => clamp(Math.round(n), 0, 5);
+const rampHeight = along => clamp((along + 3.5) / 7, 0, 1) * 1.9;
+const people = [], police = [], moneyPicks = [], ramps = [];
+const PEOPLE_MAX = touchDevice ? 13 : 18;
+const POLICE_PARTS = carParts('#eef0f4').concat([
+  ['box', 0, .86, .93, 3.6, .22, .04, '#2456c8', .5], ['box', 0, .86, -.93, .04 + 3.56, .22, .04, '#2456c8', .5],
+  ['box', -.15, 1.58, 0, 1.1, .16, .5, '#22262e', .2]]);
+function personLook() {
+  const shirt = pick(['#d94f6a', '#2f9d8f', '#e8a13a', '#4a7fd1', '#8a56b8', '#e6e1d3', '#3f9e58', '#c22f3d']);
+  const skin = pick(['#c48a63', '#a8744e', '#d9a075', '#8f5f3d']);
+  const L = { size: rand(.9, 1.03), bulk: rand(.85, 1.15), head: 1.08, hem: Math.random() < .6, loose: true,
+    skin: hex(skin), shirt: hex(shirt), sleeve: hex(shirt), forearm: hex(skin),
+    trouser: hex(pick(['#3b3947', '#c9c1ac', '#2f3f55', '#6b5232', '#e6e1d3'])), shoe: hex('#3a2a1e'), hair: hex('#1a1310'), hairShape: 'hair_short' };
+  const h = Math.random();
+  if (h < .3) { L.cap = hex(pick(['#f4f1e8', '#2456c8', '#c22f3d'])); L.hair = null; }
+  else if (h < .5) { L.turban = hex(pick(['#e8e4da', '#f0a531', '#c22f3d', '#2f9d5b'])); L.hair = null; }
+  else if (h < .62) { L.beard = hex('#2a2019'); }
+  return L;
+}
+function placePerson(q, nearPlayer) {
+  for (let n = 0; n < 14; n++) {
+    const lane = Math.floor(rand(0, 8)), b = BAZAARS[lane];
+    const base = nearPlayer ? Math.hypot(P.x, P.z) : rand(28, 200);
+    const r = clamp(base + rand(-55, 70), 24, 400), side = (Math.random() < .5 ? -1 : 1) * rand(4.2, 6);
+    const x = b.cx * r - b.cz * side, z = b.cz * r + b.cx * side;
+    if (!isWalkable(x, z, .45, true)) continue;
+    q.x = x; q.z = z; q.lane = lane;
+    q.yaw = b.a + (Math.random() < .5 ? 0 : Math.PI) + rand(-.15, .15);
+    return;
+  }
+  q.x = rand(-14, 14); q.z = rand(14, 22); q.yaw = rand(0, TAU);
+}
+function resetPeople() {
+  people.length = 0;
+  for (let i = 0; i < PEOPLE_MAX; i++) {
+    const q = { x: 0, z: 0, yaw: 0, phase: rand(0, TAU), stride: 0, fall: 0, panic: 0, speed: rand(1.05, 1.6), turnT: rand(3, 9), look: personLook(), wall: .4 };
+    placePerson(q, i > 2);
+    people.push(q);
+  }
+  // three people right by the plaza so the city feels alive at once
+  const spots = [[6.5, 17.5, -1.2], [-7.5, 15.5, .6], [11, 7, 2.4]];
+  spots.forEach(([x, z, yaw], i) => { if (people[i]) { people[i].x = x; people[i].z = z; people[i].yaw = yaw; } });
+}
+function updatePeople(dt) {
+  for (const q of people) {
+    if (q.fall > 0) { q.fall -= dt; q.stride = 0; if (q.fall <= 0) q.panic = 5; continue; }
+    const dp = Math.hypot(P.x - q.x, P.z - q.z);
+    if (dp > 130 && G.state === 'play') { placePerson(q, true); continue; }
+    // run from zombies, fast cars and the horn
+    let fx = 0, fz = 0, flee = q.panic > 0;
+    q.panic = Math.max(0, q.panic - dt);
+    for (const z of zombies) {
+      if (z.dead > 0 || z.rise < 1) continue;
+      const dx = q.x - z.x, dz = q.z - z.z, d = Math.hypot(dx, dz);
+      if (d < 9 && d > .01) { fx += dx / d * (9 - d); fz += dz / d * (9 - d); flee = true; }
+    }
+    if (P.car && Math.abs(P.car.speed) > 4 && dp < 11 && dp > .01) { fx += (q.x - P.x) / dp * 6; fz += (q.z - P.z) / dp * 6; flee = true; }
+    if (flee && (fx || fz)) q.yaw = angleLerp(q.yaw, Math.atan2(fz, fx), Math.min(1, dt * 7));
+    else {
+      q.turnT -= dt;
+      if (q.turnT <= 0) { q.turnT = rand(4, 10); if (Math.random() < .45) q.yaw += Math.PI + rand(-.4, .4); else q.yaw += rand(-.7, .7); }
+      if (dp < 1.1 && dp > .01) q.yaw = angleLerp(q.yaw, Math.atan2(q.z - P.z, q.x - P.x), Math.min(1, dt * 6)); // step aside
+    }
+    const sp = (flee ? 3.4 : q.speed * (.75 + .5 * (G.sun || 0)));
+    const px = q.x, pz = q.z;
+    moveBody(q, Math.cos(q.yaw) * sp * dt, Math.sin(q.yaw) * sp * dt);
+    const moved = Math.hypot(q.x - px, q.z - pz);
+    if (moved < sp * dt * .25) q.yaw += Math.PI * rand(.7, 1.1); // blocked: turn round
+    q.phase += moved * 3.4 / q.look.size;
+    q.stride = lerp(q.stride, flee ? .85 : .5, Math.min(1, dt * 6));
+    q.fleeing = flee;
+  }
+}
+function drawPeople(t) {
+  for (const q of people) {
+    if (!seen(q.x, q.z, 150)) continue;
+    const die = q.fall > 0 ? Math.min(1, (4 - q.fall) / .4) : 0;
+    POSE.x = q.x; POSE.z = q.z; POSE.y = die * .12; POSE.yaw = POSE.legYaw = q.yaw;
+    POSE.fall = die * 1.45; POSE.phase = q.phase; POSE.stride = q.fall > 0 ? 0 : q.stride;
+    POSE.lean = q.fleeing ? .3 : .06; POSE.headPitch = 0; POSE.headRoll = 0; POSE.ik = null; POSE.sit = 0;
+    const sw = Math.sin(q.phase) * q.stride;
+    if (q.fleeing && q.fall <= 0) { arm(POSE.armL, 0, 2.6 + sw * .5, .4, .5); arm(POSE.armR, 0, 2.6 - sw * .5, .4, -.5); }
+    else { arm(POSE.armL, 0, sw * .9, .45, .12); arm(POSE.armR, 0, -sw * .9, .45, -.12); }
+    glowAdd = .1;
+    if (Math.hypot(q.x - cam.x, q.z - cam.z) > FAR_FIGURE) figureLow(POSE, q.look); else figure(POSE, q.look);
+    glowAdd = 0;
+    shadow(q.x, q.z, 1, .42);
+  }
+}
+/* police chase */
+function addWanted(n, why) {
+  if (G.wantedCool > 0 || G.state !== 'play') return;
+  const before = G.wanted || 0;
+  G.wanted = clampWanted(before + n);
+  G.wantedCool = 2.2; G.calm = 0;
+  if (G.wanted > before) {
+    popup('★'.repeat(G.wanted) + ' POLICE!');
+    if (!before) banner('Police are coming!', why + ' Lose them to drop the stars');
+    sfx.siren(true, 1);
+  }
+}
+function spawnPolice() {
+  const back = P.yaw + Math.PI + rand(-.7, .7), d = rand(38, 52);
+  let x = P.x + Math.cos(back) * d, z = P.z + Math.sin(back) * d;
+  const q = clampWalk(x, z, 1.15); x = q.x; z = q.z;
+  police.push({ x, z, yaw: Math.atan2(P.z - z, P.x - x), speed: 0, wall: 1.15, rev: 0, stuck: 0, ramCool: 0 });
+}
+function busted() {
+  const fine = Math.min(save.money, 300 * (G.wanted || 1));
+  save.money -= fine; keepSave();
+  G.wanted = 0; G.bust = 0; police.length = 0;
+  if (P.car) { P.car.speed = 0; P.car = null; }
+  P.safe = 2.5;
+  banner('BUSTED!', fine ? 'Police fine ' + rs(fine) : 'Police let you go this time');
+  sfx.lose();
+}
+function updatePolice(dt) {
+  G.wantedCool = Math.max(0, (G.wantedCool || 0) - dt);
+  const want = Math.min(G.wanted || 0, touchDevice ? 3 : 4);
+  G.policeT -= dt;
+  if (police.length < want && G.policeT <= 0) { G.policeT = 1.6; spawnPolice(); }
+  while (police.length > want) police.pop();
+  let nearest = 1e9;
+  for (const c of police) {
+    c.ramCool = Math.max(0, c.ramCool - dt);
+    const tx = P.car ? P.x - Math.cos(P.yaw) * 4 : P.x, tz = P.car ? P.z - Math.sin(P.yaw) * 4 : P.z;
+    const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
+    nearest = Math.min(nearest, Math.hypot(P.x - c.x, P.z - c.z));
+    const diff = wrapA(Math.atan2(dz, dx) - c.yaw);
+    c.yaw = wrapA(c.yaw + clamp(diff, -1.7 * dt, 1.7 * dt));
+    let top = 13.5 + (G.wanted || 1) * 1.5 + (d > 55 ? 7 : d > 30 ? 3 : 0);
+    if (d < 6) top = Math.min(top, Math.abs(P.car ? P.car.speed : 0) + 2.5);
+    if (c.rev > 0) { c.rev -= dt; c.speed = lerp(c.speed, -4.5, Math.min(1, dt * 3)); }
+    else c.speed = lerp(c.speed, Math.abs(diff) > 2.2 ? 2 : top, Math.min(1, dt * (c.speed < top ? .8 : 2.2)));
+    const px = c.x, pz = c.z;
+    moveBody(c, Math.cos(c.yaw) * c.speed * dt, Math.sin(c.yaw) * c.speed * dt);
+    const moved = Math.hypot(c.x - px, c.z - pz);
+    c.stuck = moved < Math.abs(c.speed) * dt * .25 && Math.abs(c.speed) > 3 ? c.stuck + dt : 0;
+    if (c.stuck > .7) { c.rev = .8; c.stuck = 0; c.yaw += rand(-.6, .6); }
+    if (Math.random() < dt * 16 && Math.abs(c.speed) > 6) burst(c.x - Math.cos(c.yaw) * 1.8, .15, c.z - Math.sin(c.yaw) * 1.8, 1, DUST, .8, .35, .7, 0);
+    // ramming a police car adds a star
+    if (P.car && c.ramCool <= 0 && Math.hypot(P.x - c.x, P.z - c.z) < 3.4 && Math.abs(P.car.speed) > 5) {
+      c.ramCool = 3; c.speed *= .3; c.yaw += rand(-1, 1);
+      G.shake = Math.max(G.shake, .35); sfx.tower();
+      burst(c.x, .7, c.z, 10, SPARK, 2.6, .1, .45, 8, true);
+      G.wantedCool = 0; addWanted(1, 'You rammed a police car!');
+      P.car.speed *= .6;
+    }
+  }
+  // caught: police close while you are slow or on foot
+  const slow = !P.car || Math.abs(P.car.speed) < 2;
+  if ((G.wanted || 0) > 0 && nearest < 3.6 && slow && P.hp > 0) {
+    G.bust += dt;
+    if (G.bust > .4 && Math.random() < dt * 2) popup('POLICE CATCHING YOU!');
+    if (G.bust >= 2.6) { busted(); return; }
+  } else G.bust = Math.max(0, G.bust - dt * 1.5);
+  // hide from them and the stars fall away
+  if ((G.wanted || 0) > 0) {
+    if (nearest > 30) {
+      G.calm += dt;
+      if (G.calm > 13) {
+        G.calm = 0; G.wanted = clampWanted(G.wanted - 1);
+        popup(G.wanted ? '★'.repeat(G.wanted) + ' — keep hiding' : 'POLICE LOST YOU!');
+        if (!G.wanted) police.length = 0;
+      }
+    } else G.calm = 0;
+    G.sirenT -= dt;
+    if (G.sirenT <= 0 && nearest < 70) { G.sirenT = .55; G.sirenHi = !G.sirenHi; sfx.siren(G.sirenHi, clamp(1 - nearest / 75, .15, 1)); }
+  }
+}
+function drawPolice(t) {
+  for (const c of police) {
+    if (!seen(c.x, c.z, 230)) continue;
+    drawVehicle(POLICE_PARTS, c.x, c.z, c.yaw, t);
+    shadow(c.x, c.z, 3.4, .5);
+    const flash = Math.sin(t * 11 + c.x) > 0;
+    root(AUX, c.x, 1.72, c.z, c.yaw);
+    put('box', AUX, -.15, 0, .28, .5, .18, .42, flash ? hex('#ff3b30') : hex('#5a1414'), flash ? 2.6 : .3);
+    put('box', AUX, -.15, 0, -.28, .5, .18, .42, flash ? hex('#1c2a5a') : hex('#3b82ff'), flash ? .3 : 2.6);
+    glow(c.x, 1.9, c.z, 3.2, flash ? .8 : .1, .12, flash ? .1 : .85);
+    glow(c.x + Math.cos(c.yaw) * 2.1, .7, c.z + Math.sin(c.yaw) * 2.1, 2.2, .55, .48, .28);
+  }
+}
+/* money bundles lying in the streets */
+function placeMoney(m) {
+  const lane = Math.floor(rand(0, 8)), b = BAZAARS[lane], r = rand(40, 360), side = rand(-5, 5);
+  m.x = b.cx * r - b.cz * side; m.z = b.cz * r + b.cx * side;
+  m.v = pickFrom([100, 100, 200, 200, 500, 500, 1000]);
+}
+function resetMoneyPicks() {
+  moneyPicks.length = 0;
+  moneyPicks.push({ x: 3.8, z: 18, v: 500 }); // one bundle right by spawn
+  for (let i = 0; i < 11; i++) { const m = { x: 0, z: 0, v: 100 }; placeMoney(m); moneyPicks.push(m); }
+}
+function updateMoneyPicks(dt) {
+  for (const m of moneyPicks) {
+    const d = Math.hypot(P.x - m.x, P.z - m.z);
+    if (P.hp > 0 && d < (P.car ? 2.7 : 1.7)) {
+      collectCash({ v: m.v });
+      popup('MONEY +' + rs(m.v));
+      burst(m.x, .8, m.z, 8, [1, .85, .3], 2, .16, .6, 3, true);
+      placeMoney(m);
+    }
+  }
+}
+function drawMoneyPicks(t) {
+  for (const m of moneyPicks) {
+    if (!seen(m.x, m.z, 170)) continue;
+    const bob = .45 + Math.sin(t * 3 + m.x) * .12, k = m.v >= 1000 ? 1.35 : m.v >= 500 ? 1.15 : 1;
+    root(AUX, m.x, bob, m.z, t * 1.8 + m.x);
+    for (let i = 0; i < 3; i++) put('box', AUX, 0, i * .09, 0, .72 * k, .07, .4 * k, NOTE_COL[m.v >= 500 ? 500 : 100], .7);
+    put('box', AUX, 0, .1, 0, .16, .3, .44 * k, hex('#ffd23c'), 1);
+    shadow(m.x, m.z, .8, .35);
+    glow(m.x, bob + .2, m.z, 1.7 * k, .25, .6, .25);
+    if (Math.hypot(P.x - m.x, P.z - m.z) < 60) pillar(m.x, m.z, t, .2, .8, .3);
+  }
+}
+/* stunt ramps */
+(function buildRamps() {
+  ramps.push({ x: 1.8, z: 40, yaw: Math.PI / 2 }); // straight ahead of the red car
+  BAZAARS.forEach((b, i) => {
+    const at = (r, side) => [b.cx * r - b.cz * side, b.cz * r + b.cx * side];
+    let q = at(96, i % 2 ? 2.2 : -2.2); ramps.push({ x: q[0], z: q[1], yaw: b.a });
+    q = at(214, i % 2 ? -2.2 : 2.2); ramps.push({ x: q[0], z: q[1], yaw: b.a + Math.PI });
+    q = at(318, 0); ramps.push({ x: q[0], z: q[1], yaw: b.a });
+  });
+  for (const rr of [130, 290]) for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + .39;
+    ramps.push({ x: Math.cos(a) * rr, z: Math.sin(a) * rr, yaw: a + Math.PI / 2 });
+  }
+})();
+function rampAt(v) {
+  for (const r of ramps) {
+    const dx = v.x - r.x, dz = v.z - r.z;
+    if (dx * dx + dz * dz > 30) continue;
+    const c = Math.cos(r.yaw), s = Math.sin(r.yaw);
+    const along = dx * c + dz * s, perp = -dx * s + dz * c;
+    const align = Math.cos(v.yaw) * c + Math.sin(v.yaw) * s;
+    if (Math.abs(along) < 3.6 && Math.abs(perp) < 2.4 && align > .55) return { r, along, perp };
+  }
+  return null;
+}
+function updateRampAir(v, dt) {
+  const hit = rampAt(v);
+  if (!v.air && hit && hit.along > 2.4 && v.speed > 6.5) { // launch off the top
+    v.air = true; v.airT = 0; v.y = rampHeight(hit.along);
+    v.vy = clamp(v.speed * .42, 3.2, 8);
+    const bonus = Math.round((200 + v.speed * 22) / 10) * 10;
+    collectCash({ v: bonus }); G.score += 50;
+    popup('STUNT! +' + rs(bonus));
+    sfx.stunt(); sfx.carHorn();
+  } else if (!v.air && hit) {
+    v.y = rampHeight(hit.along) * (v.kind === 'car' ? 1 : .92);
+    v.pitchV = .3;
+  } else if (!v.air && v.y > .02) { v.air = true; v.airT = 0; v.vy = 0; } // rolled off the top slowly
+  if (v.air) {
+    v.airT += dt;
+    v.vy -= 17 * dt;
+    v.y += v.vy * dt;
+    v.pitchV = clamp(v.vy * .055, -.38, .45);
+    if (v.y <= 0) {
+      v.y = 0; v.air = false; v.pitchV = 0;
+      G.shake = Math.max(G.shake, .22);
+      burst(v.x, .2, v.z, 10, DUST, 2.4, .4, .8, 1);
+      if (v.airT > .85) { popup('BIG AIR!'); G.score += 40; }
+      v.speed *= .94;
+    }
+  } else if (!hit) { v.y = 0; v.pitchV = 0; }
+  P.y = v.y;
+}
+const RAMP_COL = hex('#e8762a'), RAMP_DARK = hex('#2b2d36'), RAMP_YEL = hex('#ffd23c');
+function drawRamps(t) {
+  for (const r of ramps) {
+    if (!seen(r.x, r.z, 180)) continue;
+    root(AUX, r.x, .92, r.z, r.yaw); pitch(AUX, .3);
+    put('box', AUX, 0, 0, 0, 7.2, .34, 4.6, RAMP_COL, .25);
+    for (let i = -2; i <= 2; i++) put('box', AUX, i * 1.35, .2, 0, .62, .06, 4.62, i % 2 ? RAMP_DARK : RAMP_YEL, .55);
+    root(AUX, r.x, 0, r.z, r.yaw);
+    put('box', AUX, 3.1, .8, 1.9, .35, 1.6, .35, RAMP_DARK, .1);
+    put('box', AUX, 3.1, .8, -1.9, .35, 1.6, .35, RAMP_DARK, .1);
+    put('box', AUX, 3.1, 1.55, 0, .35, .3, 4.1, RAMP_DARK, .1);
+    glow(r.x + Math.cos(r.yaw) * 3.4, 2.3 + Math.sin(t * 4 + r.x) * .2, r.z + Math.sin(r.yaw) * 3.4, 1.6, .8, .45, .1);
+    shadow(r.x, r.z, 6, .35);
+  }
+}
+/* horn + radio + day/night */
+function honk() {
+  if (G.state !== 'play' || P.hp <= 0) return;
+  initAudio(); sfx.carHorn();
+  for (const q of people) if (Math.hypot(q.x - P.x, q.z - P.z) < 17) { q.panic = 3.5; q.yaw = Math.atan2(q.z - P.z, q.x - P.x); }
+  for (const z of zombies) if (!z.dead && Math.hypot(z.x - P.x, z.z - P.z) < 21) z.aggro = true;
+  popup('POON POON!');
+}
+const RADIO_NAMES = ['Radio off', 'Dhol Beats FM', 'Sufi Flute FM', 'Truck Funk FM'];
+function cycleRadio() {
+  if (G.state !== 'play') return;
+  initAudio();
+  G.radio = ((G.radio || 0) + 1) % 4;
+  nextRadio = 0;
+  popup(RADIO_NAMES[G.radio].toUpperCase());
+  if (G.radio) banner(RADIO_NAMES[G.radio], 'Tap RADIO again to change station');
+}
+let nextRadio = 0, radioIdx = 0;
+function radioMusic() {
+  if (!ac || muted || ac.state !== 'running' || !G.radio) return;
+  if (nextRadio < ac.currentTime) nextRadio = ac.currentTime + .05;
+  const bpm = [0, 132, 84, 112][G.radio], step = 60 / bpm / 2;
+  const bass = [[0, 0, 7, 0, 10, 0, 7, 5], [0, -1, -1, 7, -1, -1, 5, -1], [0, 0, 12, 0, 10, 0, 7, 10]][G.radio - 1];
+  const lead = [[12, -1, 15, 19, -1, 15, 12, 10], [12, 15, 19, 22, 19, 15, 12, -1], [-1, 12, -1, 15, -1, 19, 15, 12]][G.radio - 1];
+  while (nextRadio < ac.currentTime + .14) {
+    const d = nextRadio - ac.currentTime, i = radioIdx % 8, rootF = G.radio === 2 ? 196 : 110;
+    if (bass[i] >= 0) tone(rootF * Math.pow(2, bass[i] / 12), .24, G.radio === 3 ? 'square' : 'sine', .15, null, d);
+    if (lead[i] >= 0) tone(rootF * 2 * Math.pow(2, lead[i] / 12), G.radio === 2 ? .5 : .2, G.radio === 2 ? 'sine' : 'triangle', .09, null, d);
+    if (G.radio !== 2 && i % 2 === 1) noise(.04, .04, 5200, 'highpass', d);
+    if (G.radio === 1 && (i === 0 || i === 4)) tone(92, .2, 'sine', .2, 45, d);
+    nextRadio += step; radioIdx++;
+  }
+}
+function toggleDay() {
+  if (G.state !== 'play') return;
+  G.sunTarget = (G.sunTarget || 0) > .5 ? 0 : 1;
+  G.dayTimer = 60;
+  banner(G.sunTarget ? 'Day time' : 'Night time', G.sunTarget ? 'Sun is out — zombies are slower' : 'Dark again — lamps on');
+  sfx.chime(2);
+}
+function updateFun(dt) {
+  G.sun = lerp(G.sun || 0, G.sunTarget || 0, Math.min(1, dt * .45));
+  G.dayTimer -= dt;
+  if (G.dayTimer <= 0 && !G.won) { // the sky keeps turning on its own
+    G.dayTimer = 55;
+    G.sunTarget = (G.sunTarget || 0) > .5 ? 0 : 1;
+    banner(G.sunTarget ? 'Sunrise' : 'Night falls', G.sunTarget ? 'Day time in Faisalabad' : 'Night time in Faisalabad');
+  }
+  updatePeople(dt);
+  updatePolice(dt);
+  updateMoneyPicks(dt);
+}
+function drawFun(t) {
+  drawPeople(t);
+  drawPolice(t);
+  drawMoneyPicks(t);
+}
+
 /* ---------- camera over the right shoulder ---------- */
 function aimCamera(dt) {
   const tall = view.clientHeight > view.clientWidth;
@@ -2860,14 +3250,15 @@ function aimCamera(dt) {
     cam.x = P.x + c * .25 + rand(-q, q); cam.y = 1.72 + rand(-q, q); cam.z = P.z + s * .25 + rand(-q, q);
     return;
   }
-  const ix = P.x - s * side - cam.fx * back, iy = 1.55 + lift - sp * back, iz = P.z + c * side - cam.fz * back;
+  const vy = P.car ? P.car.y || 0 : 0;
+  const ix = P.x - s * side - cam.fx * back, iy = 1.55 + vy + lift - sp * back, iz = P.z + c * side - cam.fz * back;
   let k = 1;
   for (let i = 1; i <= 14; i++) if (!isWalkable(lerp(P.x, ix, i / 14), lerp(P.z, iz, i / 14), .08)) { k = (i - 1) / 14; break; }
   k = Math.max(.22, k);
   cam.k = k < cam.k ? k : lerp(cam.k, k, Math.min(1, dt * 5));
   const q = G.shake * .35;
   cam.x = lerp(P.x, ix, cam.k) + rand(-q, q) * .5;
-  cam.y = Math.max(.35, lerp(1.55, iy, cam.k)) + rand(-q, q) * .5;
+  cam.y = Math.max(.35, lerp(1.55 + vy, iy, cam.k)) + rand(-q, q) * .5;
   cam.z = lerp(P.z, iz, cam.k) + rand(-q, q) * .5;
 }
 
@@ -3232,7 +3623,8 @@ function dropCash(z) {
   const T = z.type, rich = G.mode === 'mission' && MISSIONS[G.mi].rich;
   let notes = [];
   if (T === 'boss') notes = [5000, 1000, 1000, 1000, 500, 500, 500, 500];
-  else if (T === 'pehlwan') notes = [500, 100, 100];
+  else if (T === 'pehlwan' || T === 'armored') notes = [500, 100, 100];
+  else if (T === 'screamer') notes = [500, 50];
   else if (rich || Math.random() < (T === 'walker' ? .55 : .75))
     notes = [pickFrom(rich ? [20, 50, 50, 100, 100] : T === 'walker' ? [10, 10, 20, 20, 50, 100] : T === 'runner' ? [20, 50, 50, 100] : [50, 100, 100])];
   for (const v of notes) cash.push({ x: z.x, y: 1.2, z: z.z, vx: rand(-2.4, 2.4), vy: rand(3.5, 6), vz: rand(-2.4, 2.4), v, t: 0, spin: rand(0, 6.28), pulled: false });
@@ -3380,14 +3772,17 @@ const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], 
 const unit = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
 const MOON = unit([-.5, .46, -.72]);
 function sky() {
-  let d = G.state === 'title' ? 0 : clamp((G.t / HOUR_SECONDS - 4.5) / 1.5, 0, 1) * .55;
-  if (G.won && G.mode !== 'mission') d = clamp(.55 + G.winT / 3.5, 0, 1);
+  let d = clamp(G.sun || 0, 0, 1);
+  if (G.won && G.mode !== 'mission') d = clamp(d + G.winT / 3.5, 0, 1);
+  const warm = Math.sin(Math.PI * d) * .38; // orange glow while the sun is rising or setting
+  const horizon = mix3([.11, .13, .24], [.72, .84, .94], d);
+  horizon[0] += warm; horizon[1] += warm * .35; horizon[2] -= warm * .3;
   return {
     dawn: d,
-    ambient: mix3([.31, .35, .53], [.64, .54, .53], d), sun: mix3([.2, .24, .38], [.86, .57, .34], d),
-    sunDir: unit(mix3([.4, .8, .45], [.9, .42, -.3], d)), fog: mix3([.08, .1, .2], [.62, .43, .37], d),
-    top: mix3([.028, .038, .1], [.27, .37, .62], d), horizon: mix3([.11, .13, .24], [.96, .62, .42], d),
-    lamps: lerp(1.35, .3, d), density: .0026
+    ambient: mix3([.31, .35, .53], [.64, .68, .74], d), sun: mix3([.2, .24, .38], [1.05, .96, .82], d),
+    sunDir: unit(mix3([.4, .8, .45], [.55, .95, -.25], d)), fog: mix3([.08, .1, .2], [.55, .68, .85], d),
+    top: mix3([.028, .038, .1], [.18, .44, .86], d), horizon,
+    lamps: lerp(1.35, .12, d), density: lerp(.0026, .0015, d)
   };
 }
 function litUniforms(prog, e, flash) {
@@ -3451,9 +3846,10 @@ function render(dt, t) {
   // everyone and everything that moves
   for (const k in SHAPES) SHAPES[k].count = 0;
   sprites.n = 0;
+  drawRamps(t);
   for (const v of vehicles) {
     if (!seen(v.x, v.z, 230)) continue;
-    drawVehicle(v.parts, v.x, v.z, v.yaw, P.car === v ? t : 0);
+    drawVehicle(v.parts, v.x, v.z, v.yaw, P.car === v ? t : 0, v.y || 0, v.pitchV || 0);
     shadow(v.x, v.z, v.kind === 'car' ? 3.4 : 1.8, .5);
     if (v.kind !== 'cycle') glow(v.x + Math.cos(v.yaw) * (v.kind === 'car' ? 2.1 : .7), .7, v.z + Math.sin(v.yaw) * (v.kind === 'car' ? 2.1 : .7), 2.2, .55, .48, .28);
   }
@@ -3486,6 +3882,7 @@ function render(dt, t) {
     shadow(k.x, k.z, 3, .5);
     glow(k.x + Math.cos(k.yaw) * .85, 1, k.z + Math.sin(k.yaw) * .85, 2.4, .8, .7, .4);
   }
+  drawFun(t);
   drawClockHands(G.state === 'title' ? 11.93 : G.t / HOUR_SECONDS);
   drawMissionThings(t);
   drawLoot(t);
@@ -3589,6 +3986,10 @@ function drawMap() {
   for (const p of pickups) dot(inMap(p.x, p.z), 3.5, '#8fe06a');
   if (rickshaw) dot(inMap(rickshaw.x, rickshaw.z), 6, '#19e0c5');
   for (const v of vehicles) dot(inMap(v.x, v.z), v.kind === 'car' ? 3.4 : 2.4, P.car === v ? '#ffffff' : '#ffc45c');
+  for (const q of people) if (q.fall <= 0) dot(inMap(q.x, q.z), 2.2, '#bfe8ff');
+  for (const c of police) dot(inMap(c.x, c.z), 5, Math.sin(performance.now() / 140) > 0 ? '#ff3b30' : '#3b82ff');
+  for (const m of moneyPicks) dot(inMap(m.x, m.z), 3.2, '#57e389');
+  for (const r of ramps) dot(inMap(r.x, r.z), 3, '#ff9d2e');
   if (G.mode === 'mission' && G.ms && !G.won) {
     const mark = (p, c) => { const [x, y] = inMap(p.x, p.z); g.fillStyle = c; g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x + 8, y); g.lineTo(x, y + 10); g.lineTo(x - 8, y); g.closePath(); g.fill(); };
     for (const i of G.ms.items || []) if (!i.got) mark(i, '#ffc45c');
@@ -3670,9 +4071,12 @@ function updateHud() {
     hudSet('carBtnText', P.car ? 'OUT' : 'CAR', v => { $('carBtn').textContent = v; });
     hudSet('driving', !!P.car && G.state === 'play', v => {
       $('game').classList.toggle('driving', v);
-      for (const id of ['gasBtn','brakeBtn','leftBtn','rightBtn']) $(id).hidden = !v;
+      for (const id of ['gasBtn','brakeBtn','leftBtn','rightBtn','hornBtn','radioBtn']) $(id).hidden = !v;
       if (!v) drive.gas = drive.brake = drive.left = drive.right = false;
     }); }
+  hudSet('wanted', G.wanted || 0, v => { $('wantedText').hidden = !v; $('wantedText').textContent = '\u2605'.repeat(v); });
+  hudSet('sunBtn', (G.sunTarget || 0) > .5 ? 'day' : 'night', v => { $('sunBtn').innerHTML = v === 'day' ? '&#9790;' : '&#9728;'; });
+  hudSet('radioBtn', G.radio || 0, v => { $('radioBtn').textContent = v ? 'RADIO ' + v : 'RADIO'; });
   hudSet('gap', Math.round([6, 15, 3, 7, 9, 12][P.gun] + P.stride * 9 + P.kick * 6), v => { $('cross').style.setProperty('--gap', v + 'px'); });
   hudSet('mark', G.hit > 0 ? (G.hitHead ? 2 : 1) : 0, v => { const m = $('hitmark'); m.style.opacity = v ? 1 : 0; m.style.color = v === 2 ? '#ff5a5a' : '#fff'; });
   hudSet('hurt', G.hurt.toFixed(1), v => { $('hurtdir').style.opacity = v; });
@@ -4022,6 +4426,9 @@ tapButton('bombBtn', throwBomb);
 tapButton('medBtn', useKit);
 tapButton('scopeBtn', () => { if (G.state === 'play') input.aim = !input.aim; });
 tapButton('carBtn', toggleVehicle);
+tapButton('hornBtn', honk);
+tapButton('radioBtn', cycleRadio);
+tapButton('sunBtn', toggleDay);
 function holdButton(id, key) {
   const el = $(id);
   const on = e => { e.preventDefault(); initAudio(); drive[key] = true; el.classList.add('down');
@@ -4054,6 +4461,9 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyG') throwBomb();
   else if (e.code === 'KeyH') useKit();
   else if (e.code === 'KeyF') toggleVehicle();
+  else if (e.code === 'KeyB') honk();
+  else if (e.code === 'KeyT') cycleRadio();
+  else if (e.code === 'KeyN') toggleDay();
   else if (e.code === 'KeyE' || e.code === 'Space') ringBell();
 });
 window.addEventListener('keyup', e => { if (keys.delete(e.code)) readKeys(); });
@@ -4134,6 +4544,8 @@ function titleStep(dt) { // the camera circles the tower while the dead wander i
   cam.x = Math.cos(a) * 25; cam.y = 8; cam.z = Math.sin(a) * 25;
   const yaw = Math.atan2(-cam.z, -cam.x) - (tall ? 0 : .34), tilt = tall ? -.06 : .14;
   cam.fx = Math.cos(yaw) * Math.cos(tilt); cam.fy = Math.sin(tilt); cam.fz = Math.sin(yaw) * Math.cos(tilt);
+  updatePeople(dt);
+  G.sun = lerp(G.sun || 0, G.sunTarget || 0, Math.min(1, dt * .5));
   updateEffects(dt);
 }
 function overStep(dt) {
