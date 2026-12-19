@@ -184,6 +184,9 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
 .tile.next{border-color:var(--lamp)}
 .tile.done{border-color:var(--ok)}
 .tile:disabled{opacity:.5;cursor:default}
+.tile.locked{opacity:.42;filter:grayscale(1);border-color:rgba(247,238,219,.12);background:#171a30}
+.tile.locked strong{color:#9aa0b8}
+.tile.locked i{color:#9aa0b8}
 .picks{display:grid;gap:9px;margin-top:12px}
 .pick{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:center;text-align:left;padding:9px 11px;background:#22264a;border:2px solid rgba(247,238,219,.18);border-radius:8px}
 .pick:hover{border-color:var(--lamp)}
@@ -277,7 +280,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>FSD City</h1>
       <div class="urdu">Faisalabad</div>
       <p class="tag">Open city missions in Faisalabad</p>
-      <p class="intro">UPDATE v9 — CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
+      <p class="intro">UPDATE v10 — Missions are strictly step by step: finish Mission 1 to unlock Mission 2, and so on through all 32 missions (story, side jobs, then city). Locked missions are grey with a lock. CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
@@ -2379,10 +2382,14 @@ function resetVehicles() {
   add('bike', -2.6, 12.5, Math.PI / 2);
   add('cycle', -0.5, 9.5, Math.PI / 2);
 }
-const CAR_ENTER_DIST = 4; // UPDATE v9: CAR button / F only work within 4 m of a vehicle
+const CAR_ENTER_DIST = 4; // UPDATE v9/v10: CAR button / F only work within 4 m of a vehicle (measured to the vehicle's edge, not its centre)
 function nearestVehicle(maxD = CAR_ENTER_DIST) {
   let best = null, bd = Infinity;
-  for (const v of vehicles) { const d = Math.hypot(v.x - P.x, v.z - P.z); if (d <= maxD && d < bd) { bd = d; best = v; } }
+  for (const v of vehicles) {
+    // distance to the vehicle's edge: standing beside a long car counts as near it
+    const d = Math.max(0, Math.hypot(v.x - P.x, v.z - P.z) - (VEHICLE_TYPES[v.kind].wall || .5));
+    if (d <= maxD && d < bd) { bd = d; best = v; }
+  }
   return best;
 }
 function toggleVehicle() {
@@ -2994,9 +3001,9 @@ function finishNight(won) {
     if (won) {
       save.stars[G.mi] = Math.max(save.stars[G.mi] || 0, G.stars);
       save.fails[G.mi] = 0;
-      const M = MISSIONS[G.mi], local = missionLocal(G.mi);
-      if (M.cat === 'Story') save.storyDone = Math.max(save.storyDone || 0, local + 1);
-      else if (M.cat === 'City') save.cityDone = Math.max(save.cityDone || 0, local + 1);
+      // UPDATE v10: one strict sequence across all 32 missions. Only finishing
+      // the current next mission advances the chain; replaying an old one does not skip ahead.
+      if (G.mi === (save.seqDone || 0)) save.seqDone = Math.min(MISSIONS.length, (save.seqDone || 0) + 1);
       refreshDone();
       if (rankName() !== rank0) G.rankUp = rankName();
     } else save.fails[G.mi] = (save.fails[G.mi] || 0) + 1;
@@ -3921,7 +3928,7 @@ const STORY_MISSIONS = [
   { name: 'King of FSD', cat: 'Story', type: 'finalboss', clock: 21, time: 540, reward: 12000, goal: 5, label: 'Guard', failBusted: true,
     brief: 'Final showdown at the Ghanta Ghar: knock down Malik\'s 5 guards, then ram his escape car until it stops. Become King of FSD!' }
 ];
-/* Side jobs: always open, play them any time for rupees, like the Vice City side missions. */
+/* Side jobs: UPDATE v10 — part of the same strict sequence, after the 15 story missions. */
 const SIDE_MISSIONS = [
   { name: 'Taxi Shift', cat: 'Side Job', type: 'taxi', clock: 10, time: 420, reward: 2000, goal: 4, label: 'Fare',
     brief: 'Side job: work a taxi shift. Pick up 4 passengers and drop them at their markers.' },
@@ -3966,21 +3973,35 @@ const CITY_MISSIONS = [
 ];
 const MISSIONS = [...STORY_MISSIONS, ...SIDE_MISSIONS, ...CITY_MISSIONS.map(m => ({ ...m, cat: 'City' }))];
 const missionLocal = i => MISSIONS[i].cat === 'Story' ? i : MISSIONS[i].cat === 'Side Job' ? i - STORY_MISSIONS.length : i - STORY_MISSIONS.length - SIDE_MISSIONS.length;
-const missionDone = i => MISSIONS[i].cat === 'Story' ? missionLocal(i) < (save.storyDone || 0)
-  : MISSIONS[i].cat === 'City' ? missionLocal(i) < (save.cityDone || 0) : (save.stars[i] || 0) > 0;
-const missionUnlocked = i => MISSIONS[i].cat === 'Side Job' ? true
-  : MISSIONS[i].cat === 'Story' ? missionLocal(i) <= (save.storyDone || 0) : missionLocal(i) <= (save.cityDone || 0);
-function refreshDone() {
-  let side = 0;
-  MISSIONS.forEach((M, i) => { if (M.cat === 'Side Job' && (save.stars[i] || 0) > 0) side++; });
-  save.done = Math.min(MISSIONS.length, (save.storyDone || 0) + (save.cityDone || 0) + side);
+/* UPDATE v10: ONE strict step-by-step chain over all 32 missions in list order
+   (Story 1-15, then Side Jobs 16-20, then City 21-32), like GTA Vice City.
+   save.seqDone = how many missions are finished in order. Mission i is done
+   when i < seqDone, playable when i <= seqDone (done ones can be replayed,
+   plus exactly ONE next mission), and locked when i > seqDone. Nobody can
+   play mission 10 before finishing 1-9. */
+if (save.set !== 5) { // migrate old per-category progress to the single chain, keeping only contiguous progress
+  let seq = clamp(save.storyDone || 0, 0, STORY_MISSIONS.length);
+  if (seq === STORY_MISSIONS.length) {
+    let side = 0;
+    while (side < SIDE_MISSIONS.length && (save.stars[STORY_MISSIONS.length + side] || 0) > 0) side++;
+    seq += side;
+    if (side === SIDE_MISSIONS.length) seq += clamp(save.cityDone || 0, 0, CITY_MISSIONS.length);
+  }
+  save.seqDone = clamp(seq, 0, MISSIONS.length);
+  for (let i = save.seqDone; i < MISSIONS.length; i++) { save.stars[i] = 0; save.fails[i] = 0; } // clear out-of-order completions
+  save.set = 5;
 }
-const nextMissionIndex = i => {
-  const M = MISSIONS[i];
-  if (M.cat === 'Side Job') return -1;
-  const n = i + 1;
-  return n < MISSIONS.length && MISSIONS[n].cat === M.cat ? n : -1;
-};
+save.seqDone = clamp(save.seqDone || 0, 0, MISSIONS.length);
+const missionDone = i => i < save.seqDone;
+const missionUnlocked = i => i <= save.seqDone;
+function refreshDone() {
+  save.seqDone = clamp(save.seqDone || 0, 0, MISSIONS.length);
+  save.done = save.seqDone;
+  save.storyDone = Math.min(save.seqDone, STORY_MISSIONS.length);
+  save.cityDone = Math.max(0, save.seqDone - STORY_MISSIONS.length - SIDE_MISSIONS.length);
+}
+refreshDone(); keepSave();
+const nextMissionIndex = () => Math.min(save.seqDone, MISSIONS.length - 1);
 // the player picks how hard the dead hit: more of them, quicker, sturdier, and a bigger reward for it
 const DIFFS = [
   { name: 'Easy', text: 'More time, less reward.', pay: .8, time: 1.3 },
@@ -4069,6 +4090,7 @@ function chaseStep(M, m, dt) { // ram the fleeing car until it stops; returns tr
   return false;
 }
 function startMission(i) {
+  if (!missionUnlocked(i)) return false; // UPDATE v10: locked missions can never start, from any button
   const M = MISSIONS[i];
   resetNight();
   G.mode = 'mission'; G.mi = i; G.state = 'play';
@@ -4938,7 +4960,7 @@ function updateHud() {
     const label = P.car ? VEHICLE_TYPES[P.car.kind].name + ' · ' + Math.round(Math.abs(P.car.speed) * 3.6) + ' km/h · ' + (touchDevice ? 'hold GAS to drive' : 'W drives, F gets out')
       : near ? (touchDevice ? 'Tap CAR to drive the ' : 'Press F to drive the ') + VEHICLE_TYPES[near.kind].name : '';
     hudSet('carPrompt', label, v => { $('carPrompt').hidden = !v; $('carPrompt').textContent = v; });
-    hudSet('carBtn', G.state === 'play' && (!!P.car || !!near), v => { $('carBtn').hidden = !v; }); // UPDATE v9: hidden unless driving (OUT) or within 4 m of a vehicle
+    $('carBtn').hidden = !(G.state === 'play' && (!!P.car || !!near)); // UPDATE v10: set directly every frame, never cached — hidden unless driving (OUT) or next to a vehicle
     hudSet('carBtnText', P.car ? 'OUT' : 'CAR', v => { $('carBtn').textContent = v; });
     hudSet('driving', !!P.car && G.state === 'play', v => {
       $('game').classList.toggle('driving', v);
@@ -5029,6 +5051,7 @@ function startNight() {
   grabMouse();
 }
 function beginMission(i) {
+  if (!missionUnlocked(i)) { openMissions(); return; } // UPDATE v10: step by step only
   initAudio(); releaseInput(); giftNote = '';
   startMission(i);
   show(null);
@@ -5053,15 +5076,15 @@ function openMissions() {
     if (M.cat !== lastCat) {
       lastCat = M.cat;
       const h = document.createElement('h3');
-      h.textContent = M.cat === 'Story' ? '📖 Story Missions — Arham vs Malik Javed' : M.cat === 'Side Job' ? '💼 Side Jobs — always open' : '🏙️ City Missions';
+      h.textContent = M.cat === 'Story' ? '📖 Story Missions 1–15 — Arham vs Malik Javed' : M.cat === 'Side Job' ? '💼 Side Jobs 16–20 — unlock after the story' : '🏙️ City Missions 21–32 — unlock after the side jobs';
       box.appendChild(h);
     }
-    const done = missionDone(i), unlocked = missionUnlocked(i), local = missionLocal(i);
-    const label = M.cat === 'Side Job' ? M.name : (local + 1) + '. ' + M.name;
-    const text = !unlocked ? 'Complete ' + M.cat.toLowerCase() + ' mission ' + local + ' first'
-      : done ? 'Done ' + star(save.stars[i] || 1) + ' — play again' : M.brief;
-    addTile(box, label, text, rs(Math.round(M.reward * diffNow().pay)),
-      done ? 'done' : unlocked ? 'next' : '', !unlocked, () => beginMission(i));
+    const done = missionDone(i), unlocked = missionUnlocked(i);
+    const label = (unlocked ? '' : '🔒 ') + (i + 1) + '. ' + M.name; // one global number, step by step
+    const text = !unlocked ? '🔒 Locked — complete Mission ' + (save.seqDone + 1) + ' first'
+      : done ? 'Done ' + star(save.stars[i] || 1) + ' — play again' : '▶ Next mission — ' + M.brief;
+    addTile(box, label, text, unlocked ? rs(Math.round(M.reward * diffNow().pay)) : '🔒 LOCKED',
+      done ? 'done' : unlocked ? 'next' : 'locked', !unlocked, () => beginMission(i));
   });
   refreshDone();
   $('missionCoins').textContent = 'You have ' + rs(save.money) + ' · ' + save.done + '/' + MISSIONS.length + ' missions done · Story ' + (save.storyDone || 0) + '/' + STORY_MISSIONS.length;
