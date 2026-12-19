@@ -274,7 +274,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>Ghanta Ghar: Zombie Night</h1>
       <div class="urdu">Clock Tower</div>
       <p class="tag">3D zombie night in Faisalabad</p>
-      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. UPDATE v5 — Day and night, people walking in the bazaars, police chase stars, money bundles, stunt ramps, horn and car radio! Tap CAR, hold GAS, hit a ramp — but do not hit people, police will chase you!</p>
+      <p class="intro">Zombies are pouring in from all eight bazaars of Faisalabad. UPDATE v6 — Realistic people and NO zone limit! Walk or drive anywhere: the city keeps generating forever beyond the bazaars, with new streets, buildings, people and cars. Tap CAR, hold GAS, hit a ramp — but do not hit people, police will chase you!</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
@@ -580,8 +580,34 @@ const BAZAARS = [['Rail', 'Rail Bazaar'], ['Katchery', 'Katchery Bazaar'], ['Chi
   .map(([name, urdu], i) => { const a = -i * Math.PI / 4; return { name, urdu, a, cx: Math.cos(a), cz: Math.sin(a) }; });
 
 const OBSTACLES = []; // parked rickshaws, carts and posts
-function isWalkable(x, z, rad, props) {
-  if (props) for (const o of OBSTACLES) { const dx = x - o.x, dz = z - o.z, m = o.r + rad; if (dx * dx + dz * dz < m * m) return false; }
+/* UPDATE v6: no zone limit. The old bazaar city is the centre; beyond it a
+   deterministic grid city generates forever (roads every 56 m, buildings on
+   lots). Everywhere is walkable except the tower, props and the solid
+   buildings themselves - there are no invisible walls. */
+const BLOCK = 56, ROAD_HALF = 7, CORE_R = 398;
+function hash2(i, j) {
+  let n = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) ^ 0x5bf03635;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+// the endless-city building whose lot contains (x,z), or null (road/alley/park/core)
+function buildingAt(x, z) {
+  const cx = Math.floor(x / BLOCK), cz = Math.floor(z / BLOCK);
+  const lx = x - cx * BLOCK, lz = z - cz * BLOCK;
+  const lotX = lx < 28 ? 0 : 1, lotZ = lz < 28 ? 0 : 1;
+  const bx = cx * BLOCK + (lotX ? 38.5 : 17.5), bz = cz * BLOCK + (lotZ ? 38.5 : 17.5);
+  if (Math.hypot(bx, bz) < CORE_R) return null;
+  const li = cx * 2 + lotX, lj = cz * 2 + lotZ, h1 = hash2(li, lj);
+  if (h1 < .12) return null; // a park / empty plot
+  const hx = 7.2 + hash2(li + 91, lj) * 1.1, hz = 7.2 + hash2(li, lj + 57) * 1.1;
+  return { cx: bx, cz: bz, hx, hz, h: 9 + hash2(li + 13, lj + 29) * 21, seed: h1, li, lj };
+}
+function inBuilding(x, z, rad) {
+  const b = buildingAt(x, z);
+  return b && Math.abs(x - b.cx) < b.hx + rad && Math.abs(z - b.cz) < b.hz + rad ? b : null;
+}
+// old street plan, only used to lay out the static bazaar city at build time
+function isRoadCore(x, z, rad) {
   const r = Math.hypot(x, z);
   if (r < TOWER_R + Math.max(0, rad)) return false;
   if (r <= PLAZA_R - rad) return true;
@@ -593,33 +619,27 @@ function isWalkable(x, z, rad, props) {
   }
   return false;
 }
-// nearest walkable point, so bodies slide along shopfronts
-const near = { x: 0, z: 0, d: 0 };
-function consider(px, pz, x, z) {
-  const d = (px - x) * (px - x) + (pz - z) * (pz - z);
-  if (d < near.d) { near.d = d; near.x = px; near.z = pz; }
+function isWalkable(x, z, rad, props) {
+  if (props) for (const o of OBSTACLES) { const dx = x - o.x, dz = z - o.z, m = o.r + rad; if (dx * dx + dz * dz < m * m) return false; }
+  if (Math.hypot(x, z) < TOWER_R + Math.max(0, rad)) return false;
+  if (inBuilding(x, z, rad)) return false;
+  return true; // anywhere else in the endless city
 }
+// push a body out of the tower / props / buildings, so it slides along walls
+const near = { x: 0, z: 0, d: 0 };
 function clampWalk(x, z, rad) {
-  near.d = Infinity;
-  const r = Math.hypot(x, z) || 0.001;
-  const P = PLAZA_R - rad;
-  if (r <= P) consider(x, z, x, z); else consider(x * P / r, z * P / r, x, z);
-  if (near.d > 0) {
-    for (const [rr, hh] of RING_ROADS) {
-      const ringR = clamp(r, rr - hh + rad, rr + hh - rad);
-      consider(x * ringR / r, z * ringR / r, x, z);
-    }
-    const h = STREET_HALF - rad;
-    for (let i = 0; i < 8; i++) {
-      const b = BAZAARS[i];
-      const along = clamp(x * b.cx + z * b.cz, 0, WORLD_R - rad), perp = clamp(-x * b.cz + z * b.cx, -h, h);
-      consider(b.cx * along - b.cz * perp, b.cz * along + b.cx * perp, x, z);
-    }
-  }
-  const rr = Math.hypot(near.x, near.z), min = TOWER_R + Math.max(0, rad);
-  if (rr < min) {
-    const a = rr < 0.01 ? Math.PI / 2 : Math.atan2(near.z, near.x);
+  near.x = x; near.z = z;
+  const r = Math.hypot(near.x, near.z), min = TOWER_R + Math.max(0, rad);
+  if (r < min) {
+    const a = r < 0.01 ? Math.PI / 2 : Math.atan2(near.z, near.x);
     near.x = Math.cos(a) * min; near.z = Math.sin(a) * min;
+  }
+  const b = inBuilding(near.x, near.z, rad);
+  if (b) {
+    const dx = near.x - b.cx, dz = near.z - b.cz;
+    const px = b.hx + rad - Math.abs(dx), pz = b.hz + rad - Math.abs(dz);
+    if (px < pz) near.x = b.cx + (dx >= 0 ? 1 : -1) * (b.hx + rad);
+    else near.z = b.cz + (dz >= 0 ? 1 : -1) * (b.hz + rad);
   }
   for (const o of OBSTACLES) {
     const dx = near.x - o.x, dz = near.z - o.z, m = o.r + Math.max(0, rad), d2 = dx * dx + dz * dz;
@@ -705,6 +725,12 @@ function seedPlayerFlow(x, z) {
 }
 const dir = { x: 0, z: 0 };
 function flowDir(field, x, z) {
+  if (Math.abs(x) > WORLD_R || Math.abs(z) > WORLD_R) { // endless city: go straight
+    const tx = field === playerFlow ? P.x : 0, tz = field === playerFlow ? P.z : 0;
+    const dx = tx - x, dz = tz - z, l = Math.hypot(dx, dz) || 1;
+    dir.x = dx / l; dir.z = dz / l;
+    return dir;
+  }
   const c = cellAt(x, z), cx = c % GN, cz = (c - cx) / GN;
   let bestV = field[c], bestJ = c;
   for (let k = 0; k < 8; k++) {
@@ -1513,7 +1539,7 @@ function tryShop(x, z, nx, nz) {
   // (nx, nz) points from the wall into the street
   const w = 4.6, d = 4.6, yaw = Math.atan2(-nx, nz), [ax, az, bx, bz] = AXES(yaw);
   for (const lx of [-.42, 0, .42]) for (const lz of [-.42, 0, .44]) {
-    if (isWalkable(x + ax * lx * w + bx * lz * d, z + az * lx * w + bz * lz * d, -.01)) return;
+    if (isRoadCore(x + ax * lx * w + bx * lz * d, z + az * lx * w + bz * lz * d, -.01)) return;
   }
   shopUnit(x, z, yaw, w, d, srand(7.8, 11.6), (shopIndex++ * 3 + Math.floor(srand(0, 2))) % 8);
 }
@@ -1642,7 +1668,7 @@ function paintCity() { // houses and blocks of greater Faisalabad, between the r
       const yaw = a + Math.PI / 2, [ax, az, bx, bz] = AXES(yaw);
       let clear = true;
       for (const lx of [-.5, 0, .5]) for (const lz of [-.5, 0, .5])
-        if (isWalkable(x + ax * lx * w + bx * lz * d, z + az * lx * w + bz * lz * d, -.01)) clear = false;
+        if (isRoadCore(x + ax * lx * w + bx * lz * d, z + az * lx * w + bz * lz * d, -.01)) clear = false;
       if (r < 196 && BAZAARS.some(b => x * b.cx + z * b.cz > 0 && Math.abs(-x * b.cz + z * b.cx) < 17)) continue;
       if (Math.abs(r - GOLE_R) < 14) continue;
       if (!clear || srand() < .14) continue;
@@ -1674,7 +1700,7 @@ function buildWorld() {
   paintGround();
   paintShops();
   paintCity();
-  paintEnds();
+  // UPDATE v6: no end walls - the city continues forever
   paintGates();
   paintStreetLife();
   upload();
@@ -1878,7 +1904,7 @@ function solveArm(S, T, l1, l2, pole, E, W) {
 
 function figure(p, L) {
   const s = L.size, b = L.bulk, zed = !!L.z, SK = zed ? 'zskin' : 'skin';
-  const lb = 1 + (b - 1) * .75, tb = 1 + (b - 1) * .8, ab = 1 + (b - 1) * .85, loose = L.loose ? 1.3 : 1;
+  const lb = 1 + (b - 1) * .75, tb = 1 + (b - 1) * .8, ab = 1 + (b - 1) * .85, loose = L.loose ? 1.12 : 1; // fitted clothes, not cartoon-baggy
   // gait: the lower foot stands on the ground, so the hips dip as the legs open
   const leg = ph => { const h = Math.sin(ph) * p.stride, k = -Math.max(0, Math.cos(ph)) * p.stride * 1.25; return [h, k, .43 * Math.cos(h) + .41 * Math.cos(h + k) + .085]; };
   const LA = p.sit === 2 ? [1.25 + Math.sin(p.phase) * .42, -1.25 + Math.cos(p.phase) * .35, .55]
@@ -1886,7 +1912,8 @@ function figure(p, L) {
     LB = p.sit === 2 ? [1.25 - Math.sin(p.phase) * .42, -1.25 - Math.cos(p.phase) * .35, .55]
       : p.sit ? [1.25, -1.3, .55] : leg(p.phase + Math.PI);
   const hipY = (p.sit ? .98 : .925 + (Math.max(LA[2], LB[2]) - .925) * .5) * s;
-  root(R0, p.x, p.y, p.z, p.yaw);
+  const gait = p.sit ? 0 : p.stride, sway = Math.sin(p.phase) * .028 * gait * s;
+  root(R0, p.x - Math.sin(p.yaw) * sway, p.y + Math.abs(Math.sin(p.phase)) * .018 * gait * s, p.z + Math.cos(p.yaw) * sway, p.yaw);
   pitch(R0, p.fall);
   child(R1, R0, 0, 0, 0);
   turnY(R1, p.legYaw - p.yaw);
@@ -1907,6 +1934,8 @@ function figure(p, L) {
     put('shoe_leather', ANK, 0, 0, 0, s, s, s * Math.min(lb, 1.25), L.shoe);
   }
   child(TOR, R0, 0, hipY, 0);
+  turnY(TOR, -Math.sin(p.phase) * .09 * gait); // shoulders counter-rotate against the hips
+  roll(TOR, Math.sin(p.phase) * .045 * gait);
   pitch(TOR, -p.lean);
   const tx = s * tb, tz = s * b;
   if (zed) {
@@ -1927,6 +1956,15 @@ function figure(p, L) {
     child(AUX, TOR, -.2 * s, .53 * s, 0); roll(AUX, Math.PI / 2); // the bedroll lies across the pack
     put('drum', AUX, 0, 0, 0, .11 * s, .3 * s, .11 * s, L.bagTrim);
   }
+  if (!zed) { // UPDATE v6 clothing detail: collar, placket + buttons, pocket, belt
+    const trim = L.trim || L.vest || L.trouser;
+    put('box', TOR, .105 * s * tb, .545 * s, 0, .05 * s, .07 * s, .17 * s * b, trim); // collar
+    put('box', TOR, .128 * s * tb, .36 * s, 0, .018 * s, .34 * s, .035 * s, trim); // button placket
+    for (let i = 0; i < 4; i++) put('ball', TOR, .14 * s * tb, (.24 + i * .085) * s, 0, .016 * s, .016 * s, .016 * s, hex('#2b2329'));
+    put('box', TOR, .118 * s * tb, .42 * s, -.095 * s * b, .02 * s, .09 * s, .085 * s, trim); // chest pocket
+    put('drum', TOR, 0, .045 * s, 0, .255 * s * tb, .055 * s, .36 * s * b, hex('#3a2a1e')); // belt
+    put('box', TOR, .13 * s * tb, .045 * s, 0, .02 * s, .045 * s, .07 * s, hex('#c9912f')); // buckle
+  }
   // neck and head
   child(HEAD, TOR, .012 * s, .588 * s, 0);
   pitch(HEAD, p.headPitch); roll(HEAD, p.headRoll);
@@ -1939,6 +1977,28 @@ function figure(p, L) {
     else {
       put('ball', HEAD, EYEC.x * h, EYEC.y * h, sd * EYEC.z * h, .024 * h, .0148 * h, .024 * h, EYE_WHITE);
       put('ball', HEAD, (EYEC.x + .0072) * h, (EYEC.y + EYEC.dy * .002) * h, sd * (EYEC.z + .0022) * h, .0125 * h, .0125 * h, .0125 * h, IRIS);
+    }
+  }
+  if (!zed) { // eyebrows and lips so faces read as real people up close
+    const brow = L.hair || hex('#241a14');
+    for (let sd = -1; sd <= 1; sd += 2)
+      put('box', HEAD, (EYEC.x + .012) * h, (EYEC.y + .026) * h, sd * EYEC.z * h, .014 * h, .011 * h, .042 * h, brow);
+    put('box', HEAD, (MOUTHP[0] + .004) * h, MOUTHP[1] * h, 0, .016 * h, .014 * h, .052 * h, hex('#9a5a4e'));
+    if (L.glasses) {
+      for (let sd = -1; sd <= 1; sd += 2) {
+        put('box', HEAD, (EYEC.x + .02) * h, EYEC.y * h, sd * EYEC.z * h, .01 * h, .052 * h, .058 * h, hex('#1c1a20'));
+        put('box', HEAD, (EYEC.x - .03) * h, (EYEC.y + .012) * h, sd * (EYEC.z + .045) * h, .11 * h, .009 * h, .009 * h, hex('#1c1a20'));
+      }
+      put('box', HEAD, (EYEC.x + .02) * h, (EYEC.y + .01) * h, 0, .01 * h, .01 * h, .05 * h, hex('#1c1a20'));
+    }
+    if (L.female) { // long hair down the back + earrings
+      put('ball', HEAD, -.085 * h, -.02 * h, 0, .17 * h, .42 * h, .21 * h, L.hair || hex('#1a1310'));
+      for (let sd = -1; sd <= 1; sd += 2)
+        put('ball', HEAD, EARP[0] * h, (EARP[1] - .045) * h, sd * (EARP[2] + .012) * h, .014 * h, .02 * h, .014 * h, hex('#ffd23c'), .5);
+    }
+    if (L.dupatta) { // scarf over the head, falling at the front
+      put('cap_cloth', HEAD, 0, .012 * h, 0, h * 1.06, h * 1.06, h * 1.06, L.dupatta);
+      put('box', HEAD, .055 * h, -.16 * h, .085 * h, .1 * h, .34 * h, .05 * h, L.dupatta);
     }
   }
   if (L.mouth) put('ball', HEAD, (MOUTHP[0] - .012) * h, MOUTHP[1] * h, 0, .03 * h, .028 * h, .05 * h, L.mouth, L.mouthGlow || 0);
@@ -1972,6 +2032,7 @@ function figure(p, L) {
       put('farm_skin', EL, 0, 0, 0, aw, s * ks, aw, L.skin);
     }
     child(WR, EL, 0, -.282 * s * ks, 0);
+    if (!zed && !grip) put('drum', WR, 0, .035 * s, 0, .085 * s * ab, .05 * s, .085 * s * ab, L.trim || L.sleeve); // cuff
     const hb = s * (1 + (b - 1) * .5);
     put((grip ? 'fist_' : 'hand_') + SK, WR, 0, 0, 0, hb, hb, side * hb, L.skin);
   }
@@ -2018,7 +2079,7 @@ function figureLow(p, L) { // the cheap blocky body, for figures far from the ca
   child(HEAD, TOR, .012 * s, .588 * s, 0);
   pitch(HEAD, p.headPitch); roll(HEAD, p.headRoll);
   const h = s * L.head;
-  put('ball', HEAD, 0, .14 * h, 0, .25 * h, .29 * h, .24 * h, L.skin);
+  put('ball', HEAD, 0, .14 * h, 0, .22 * h, .27 * h, .21 * h, L.skin);
   if (L.hair) {
     put('dome', HEAD, -.014 * h, .16 * h, 0, .275 * h, .26 * h, .265 * h, L.hair);
     put('ball', HEAD, -.042 * h, .14 * h, 0, .22 * h, .27 * h, .252 * h, L.hair); // back of the head
@@ -2035,7 +2096,7 @@ function figureLow(p, L) { // the cheap blocky body, for figures far from the ca
   if (L.mustache) put('box', HEAD, .122 * h, .09 * h, 0, .03 * h, .035 * h, .18 * h, L.mustache);
   for (let side = -1; side <= 1; side += 2) {
     const a = side < 0 ? p.armL : p.armR;
-    child(SH, TOR, 0, .5 * s, side * .245 * s * b);
+    child(SH, TOR, 0, .52 * s, side * .21 * s * b);
     turnY(SH, a[0]); roll(SH, a[3]); pitch(SH, a[1]);
     put('ball', SH, 0, -.02 * s, 0, .135 * s * b, .13 * s, .135 * s * b, (L.sleeve || L.skin));
     put('limb', SH, 0, -.14 * s, 0, .125 * s * b, .35 * s, .125 * s * b, (L.sleeve || L.skin));
@@ -2049,8 +2110,8 @@ function figureLow(p, L) { // the cheap blocky body, for figures far from the ca
 
 /* ---------- the player ---------- */
 const PLAYER_LOOK = {
-  size: 1, bulk: 1.02, head: 1.1, hem: true, loose: true, skin: hex('#c48a63'), shirt: hex('#2f8392'), sleeve: hex('#2f8392'), forearm: hex('#c48a63'),
-  trouser: hex('#246474'), shoe: hex('#4a3020'), vest: hex('#252b42'), hair: hex('#1a1310'), hairShape: 'hair_short', bag: hex('#6b4a2c'), bagTrim: hex('#8f7044')
+  size: 1.02, bulk: 1.0, head: 1.0, hem: true, loose: true, skin: hex('#c48a63'), shirt: hex('#2f8392'), sleeve: hex('#2f8392'), forearm: hex('#c48a63'),
+  trouser: hex('#246474'), shoe: hex('#4a3020'), vest: hex('#252b42'), trim: hex('#1d5a66'), hair: hex('#1a1310'), hairShape: 'hair_short', beard: hex('#241a14'), bag: hex('#6b4a2c'), bagTrim: hex('#8f7044')
 };
 const METAL = hex('#2b2d36'), METAL2 = hex('#1b1c22'), WOOD = hex('#7a4c28');
 const muzzle = [0, 0, 0];
@@ -2141,7 +2202,7 @@ const ZTYPES = {
   screamer: { hp: 42, speed: 2.05, dmg: 6, reach: 1.2, rate: 1.1, tower: 5, score: 35, size: .98, r: .4 },
   boss: { hp: 2600, speed: 1.3, dmg: 26, reach: 2.5, rate: 1.7, tower: 36, score: 500, size: 1.75, r: 1 }
 };
-const FAR_FIGURE = 26; // beyond this many metres a zombie is drawn with the cheap body
+const FAR_FIGURE = 38; // UPDATE v6: detailed realistic body shown further away // beyond this many metres a zombie is drawn with the cheap body
 const colours = list => list.map(hex);
 const Z_SKIN = colours(['#8a9d78', '#959a7c', '#7f9680', '#9a8e78']);
 const Z_SHIRT = colours(['#6d5a78', '#8a4a44', '#48697c', '#8a7a4c', '#55634a', '#9a9486', '#5a4038']);
@@ -2150,7 +2211,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 function zombieLook(type) {
   const skin = pick(Z_SKIN), shirt = pick(Z_SHIRT);
   const L = {
-    z: true, size: ZTYPES[type].size * rand(.95, 1.05), bulk: 1, head: 1.1, skin, shirt, sleeve: shirt, forearm: skin, trouser: pick(Z_TROUSER), shoe: hex('#231d1c'),
+    z: true, size: ZTYPES[type].size * rand(.95, 1.05), bulk: 1, head: 1.0, skin, shirt, sleeve: shirt, forearm: skin, trouser: pick(Z_TROUSER), shoe: hex('#231d1c'),
     hem: Math.random() < .55, hair: Math.random() < .8 ? hex('#17120f') : null, hairShape: Math.random() < .5 ? 'hair' : 'hair_short', eyes: hex('#d6ff5a'),
     stain: Math.random() < .75 ? hex('#4c1114') : null, claw: hex('#221a14'), ribs: Math.random() < .3 ? hex('#cfc8a8') : null
   };
@@ -2160,7 +2221,7 @@ function zombieLook(type) {
   if (type === 'crawler') Object.assign(L, { bulk: .8, hem: false, eyes: hex('#7dff4a'), shirt: hex('#3d5a3a'), sleeve: hex('#3d5a3a'), hair: null, ribs: hex('#cfc8a8') });
   if (type === 'armored') Object.assign(L, { bulk: 1.28, hem: false, vest: hex('#5a6270'), cap: hex('#39404e'), shirt: hex('#2e3a2e'), sleeve: hex('#2e3a2e'), eyes: hex('#ff8a3d'), stain: null, ribs: null });
   if (type === 'screamer') Object.assign(L, { bulk: .82, hem: true, mouth: hex('#c04dff'), mouthGlow: 1.6, shirt: hex('#8a2a6b'), sleeve: hex('#8a2a6b'), eyes: hex('#ff4dff'), hair: hex('#2a1030') });
-  if (type === 'boss') Object.assign(L, { bulk: 1.34, head: 1.17, hem: true, shirt: hex('#33163c'), sleeve: hex('#33163c'), vest: hex('#8b6a1f'), trouser: hex('#1c1a24'), turban: hex('#20141f'), mustache: hex('#d9d4cc'), eyes: hex('#ff3b30'), stain: null });
+  if (type === 'boss') Object.assign(L, { bulk: 1.34, head: 1.05, hem: true, shirt: hex('#33163c'), sleeve: hex('#33163c'), vest: hex('#8b6a1f'), trouser: hex('#1c1a24'), turban: hex('#20141f'), mustache: hex('#d9d4cc'), eyes: hex('#ff3b30'), stain: null });
   return L;
 }
 function drawZombie(z, t) {
@@ -2410,11 +2471,17 @@ function pickType() {
 function spawnZombie(type, lane, rMin = 36, rMax = 76) {
   const T = ZTYPES[type];
   for (let n = 0; n < 16; n++) {
-    const b = BAZAARS[lane ?? pickLane()], r = rand(rMin, rMax), off = rand(-4, 4);
-    const x = b.cx * r - b.cz * off, z = b.cz * r + b.cx * off;
+    let x, z;
+    if (Math.hypot(P.x, P.z) > 380 && type !== 'boss') { // endless city: rise around the player
+      const a = rand(0, TAU), d = rand(30, 58);
+      x = P.x + Math.cos(a) * d; z = P.z + Math.sin(a) * d;
+    } else {
+      const b = BAZAARS[lane ?? pickLane()], r = rand(rMin, rMax), off = rand(-4, 4);
+      x = b.cx * r - b.cz * off; z = b.cz * r + b.cx * off;
+    }
     if (!isWalkable(x, z, .7, true) || Math.hypot(x - P.x, z - P.z) < 17) continue;
     const hp = type === 'boss' ? T.hp : T.hp * (1 + Math.max(0, G.hour - 1) * .17) * (G.ms && G.ms.tough || 1);
-    const zed = { type, x, z, yaw: Math.atan2(-z, -x), hp, maxHp: hp, wall: -.15, rise: 0, dead: 0, hit: 0, swing: 0, strike: 0, stun: 0, cool: rand(.3, 1), hunter: type !== 'paan' && G.hour > 0 && Math.random() < .14, phase: rand(0, TAU), seed: rand(0, 10), moving: 0, speed: T.speed * rand(.9, 1.15) * (G.ms && G.ms.fast || 1), aggro: false, stuck: 0, side: 0, sideT: 0, fallDir: 1, wave: 0, rick: null, prey: type !== 'paan' && !!(G.ms && G.ms.npc) && Math.random() < (G.ms.preyP || .45), look: zombieLook(type) };
+    const zed = { type, x, z, yaw: Math.atan2(-z, -x), hp, maxHp: hp, wall: -.15, rise: 0, dead: 0, hit: 0, swing: 0, strike: 0, stun: 0, cool: rand(.3, 1), hunter: type !== 'paan' && G.hour > 0 && Math.random() < .14, phase: rand(0, TAU), seed: rand(0, 10), moving: 0, speed: T.speed * rand(.9, 1.15) * (G.ms && G.ms.fast || 1), aggro: Math.hypot(P.x, P.z) > 380, stuck: 0, side: 0, sideT: 0, fallDir: 1, wave: 0, rick: null, prey: type !== 'paan' && !!(G.ms && G.ms.npc) && Math.random() < (G.ms.preyP || .45), look: zombieLook(type) };
     zombies.push(zed);
     return zed;
   }
@@ -2795,7 +2862,7 @@ function step(dt) {
 
   updatePlayer(dt);
   { const r = Math.hypot(P.x, P.z);
-    const name = r < 140 ? 'Ghanta Ghar' : DISTRICTS[((Math.round(-Math.atan2(P.z, P.x) / (Math.PI / 4)) % 8) + 8) % 8];
+    const name = r < 140 ? 'Ghanta Ghar' : r > 430 ? 'Greater Faisalabad' : DISTRICTS[((Math.round(-Math.atan2(P.z, P.x) / (Math.PI / 4)) % 8) + 8) % 8];
     if (name !== G.district) { if (G.district) popup(name.toUpperCase()); G.district = name; } }
   G.flow -= dt;
   if (G.flow <= 0) { G.flow = .4; seedPlayerFlow(P.x, P.z); }
@@ -2903,22 +2970,42 @@ const POLICE_PARTS = carParts('#eef0f4').concat([
   ['box', 0, .86, .93, 3.6, .22, .04, '#2456c8', .5], ['box', 0, .86, -.93, .04 + 3.56, .22, .04, '#2456c8', .5],
   ['box', -.15, 1.58, 0, 1.1, .16, .5, '#22262e', .2]]);
 function personLook() {
-  const shirt = pick(['#d94f6a', '#2f9d8f', '#e8a13a', '#4a7fd1', '#8a56b8', '#e6e1d3', '#3f9e58', '#c22f3d']);
-  const skin = pick(['#c48a63', '#a8744e', '#d9a075', '#8f5f3d']);
-  const L = { size: rand(.9, 1.03), bulk: rand(.85, 1.15), head: 1.08, hem: Math.random() < .6, loose: true,
+  const female = Math.random() < .38;
+  const shirt = pick(female ? ['#d94f6a', '#8a56b8', '#2f9d8f', '#e8a13a', '#c22f3d', '#4a7fd1', '#e6e1d3']
+    : ['#d94f6a', '#2f9d8f', '#e8a13a', '#4a7fd1', '#8a56b8', '#e6e1d3', '#3f9e58', '#c22f3d', '#5a6b7a', '#f4f1e8']);
+  const skin = pick(['#c48a63', '#a8744e', '#d9a075', '#8f5f3d', '#b57a55', '#e0aa80']);
+  const jeans = !female && Math.random() < .45;
+  const L = { female, size: rand(.88, 1.05), bulk: rand(.8, 1.18), head: rand(.97, 1.02),
+    hem: female || !jeans && Math.random() < .65, loose: !jeans,
     skin: hex(skin), shirt: hex(shirt), sleeve: hex(shirt), forearm: hex(skin),
-    trouser: hex(pick(['#3b3947', '#c9c1ac', '#2f3f55', '#6b5232', '#e6e1d3'])), shoe: hex('#3a2a1e'), hair: hex('#1a1310'), hairShape: 'hair_short' };
-  const h = Math.random();
-  if (h < .3) { L.cap = hex(pick(['#f4f1e8', '#2456c8', '#c22f3d'])); L.hair = null; }
-  else if (h < .5) { L.turban = hex(pick(['#e8e4da', '#f0a531', '#c22f3d', '#2f9d5b'])); L.hair = null; }
-  else if (h < .62) { L.beard = hex('#2a2019'); }
+    trim: hex(pick(['#2b2329', '#f4f1e8', '#c9912f', shirt])),
+    trouser: hex(jeans ? pick(['#2f3f55', '#1e2a3a', '#4a5a6b']) : pick(['#3b3947', '#c9c1ac', '#2f3f55', '#6b5232', '#e6e1d3'])),
+    shoe: hex(pick(['#3a2a1e', '#1c1a20', '#e8e4da', '#6b3a2a'])),
+    hair: hex(pick(['#1a1310', '#241a14', '#0f0d0c', '#3a2a1e'])),
+    hairShape: Math.random() < .6 ? 'hair_short' : 'hair',
+    glasses: Math.random() < .16 };
+  if (female) {
+    if (Math.random() < .45) L.dupatta = hex(pick(['#f4f1e8', '#ffd25e', '#ff8fab', '#7fd1c0', shirt]));
+  } else {
+    const h = Math.random();
+    if (h < .26) { L.cap = hex(pick(['#f4f1e8', '#2456c8', '#c22f3d', '#2f9d5b'])); if (Math.random() < .6) L.hair = null; }
+    else if (h < .42) { L.turban = hex(pick(['#e8e4da', '#f0a531', '#c22f3d', '#2f9d5b'])); L.hair = null; }
+    if (Math.random() < .34) L.beard = hex(pick(['#2a2019', '#1a1310', '#4a4038']));
+    else if (Math.random() < .3) L.mustache = hex('#241a14');
+    if (Math.random() < .22) L.vest = hex(pick(['#252b42', '#6b5232', '#3d4a3a', '#5a2a34']));
+  }
   return L;
 }
 function placePerson(q, nearPlayer) {
+  if (nearPlayer && Math.hypot(P.x, P.z) > 340) { // endless city streets
+    const spot = roadNearPlayer(26, 80);
+    q.x = spot.x; q.z = spot.z; q.yaw = rand(0, TAU);
+    return;
+  }
   for (let n = 0; n < 14; n++) {
     const lane = Math.floor(rand(0, 8)), b = BAZAARS[lane];
     const base = nearPlayer ? Math.hypot(P.x, P.z) : rand(28, 200);
-    const r = clamp(base + rand(-55, 70), 24, 400), side = (Math.random() < .5 ? -1 : 1) * rand(4.2, 6);
+    const r = clamp(base + rand(-55, 70), 24, 100000), side = (Math.random() < .5 ? -1 : 1) * rand(4.2, 6);
     const x = b.cx * r - b.cz * side, z = b.cz * r + b.cx * side;
     if (!isWalkable(x, z, .45, true)) continue;
     q.x = x; q.z = z; q.lane = lane;
@@ -2974,10 +3061,14 @@ function drawPeople(t) {
     const die = q.fall > 0 ? Math.min(1, (4 - q.fall) / .4) : 0;
     POSE.x = q.x; POSE.z = q.z; POSE.y = die * .12; POSE.yaw = POSE.legYaw = q.yaw;
     POSE.fall = die * 1.45; POSE.phase = q.phase; POSE.stride = q.fall > 0 ? 0 : q.stride;
-    POSE.lean = q.fleeing ? .3 : .06; POSE.headPitch = 0; POSE.headRoll = 0; POSE.ik = null; POSE.sit = 0;
+    POSE.lean = q.fleeing ? .34 : .05 + q.stride * .08; POSE.headPitch = q.fleeing ? .12 : Math.sin(q.phase * 2) * .03 * q.stride; POSE.headRoll = Math.sin(q.phase) * .04 * q.stride; POSE.ik = null; POSE.sit = 0;
     const sw = Math.sin(q.phase) * q.stride;
     if (q.fleeing && q.fall <= 0) { arm(POSE.armL, 0, 2.6 + sw * .5, .4, .5); arm(POSE.armR, 0, 2.6 - sw * .5, .4, -.5); }
-    else { arm(POSE.armL, 0, sw * .9, .45, .12); arm(POSE.armR, 0, -sw * .9, .45, -.12); }
+    else {
+      const bend = .35 + q.stride * .55; // elbows bend more the faster they move
+      arm(POSE.armL, 0, sw * 1.05, bend + Math.max(0, sw) * .3, .1);
+      arm(POSE.armR, 0, -sw * 1.05, bend + Math.max(0, -sw) * .3, -.1);
+    }
     glowAdd = .1;
     if (Math.hypot(q.x - cam.x, q.z - cam.z) > FAR_FIGURE) figureLow(POSE, q.look); else figure(POSE, q.look);
     glowAdd = 0;
@@ -3080,6 +3171,7 @@ function drawPolice(t) {
 }
 /* money bundles lying in the streets */
 function placeMoney(m) {
+  if (Math.hypot(P.x, P.z) > 340) { const q = roadNearPlayer(30, 95); m.x = q.x; m.z = q.z; m.v = pickFrom([100, 100, 200, 200, 500, 500, 1000]); return; }
   const lane = Math.floor(rand(0, 8)), b = BAZAARS[lane], r = rand(40, 360), side = rand(-5, 5);
   m.x = b.cx * r - b.cz * side; m.z = b.cz * r + b.cx * side;
   m.v = pickFrom([100, 100, 200, 200, 500, 500, 1000]);
@@ -3229,10 +3321,157 @@ function updateFun(dt) {
     banner(G.sunTarget ? 'Sunrise' : 'Night falls', G.sunTarget ? 'Day time in Faisalabad' : 'Night time in Faisalabad');
   }
   updatePeople(dt);
+  recycleFarThings();
   updatePolice(dt);
   updateMoneyPicks(dt);
 }
+
+/* ---------- UPDATE v6: the endless city beyond the bazaars ----------
+   Deterministic grid streets + buildings generated around the camera, so the
+   city never ends. Only drawn near the player; far lots cost nothing. */
+const CITY_COLS = ['#b8a58e', '#a08a76', '#8d9ab0', '#b7945c', '#98a99d', '#c2b096', '#9a7d8c', '#7d8a99', '#c9b8a3', '#a67c6b'].map(hex);
+const CITY_ROOF = hex('#4a3a40'), CITY_ROAD = hex('#33313d'), CITY_PAVE = hex('#8f8a80'),
+  CITY_LINE = hex('#e8e2cc'), CITY_WIN = hex('#ffcc73'), CITY_WIN_D = hex('#1c2733'),
+  CITY_SHOP = ['#e2475f', '#19a99a', '#f0a531', '#3f7fd1', '#8a56b8'].map(hex),
+  CITY_TRUNK = hex('#5a4030'), CITY_LEAF = hex('#35683d'), CITY_LAMP = hex('#ffdc9a'),
+  CITY_GROUND = hex('#4c4a44'), CITY_GRASS = hex('#3d6b45'), CITY_POLE = hex('#2a2630'), CITY_TANK = hex('#2f4f7a');
+function drawEndlessCity(t) {
+  const px = P.x, pz = P.z;
+  if (Math.hypot(px, pz) < 300) return; // still inside the static bazaar city
+  const R = 252;
+  // ground slab under the endless streets (follows the player, snapped)
+  if (Math.hypot(px, pz) > 425) {
+    root(AUX, Math.round(px / 28) * 28, -.07, Math.round(pz / 28) * 28, 0);
+    put('box', AUX, 0, 0, 0, 640, .1, 640, CITY_GROUND);
+  }
+  // grid roads + pavements + dashes
+  const gx0 = Math.floor((px - R) / BLOCK), gx1 = Math.floor((px + R) / BLOCK);
+  const gz0 = Math.floor((pz - R) / BLOCK), gz1 = Math.floor((pz + R) / BLOCK);
+  for (let i = gx0; i <= gx1 + 1; i++) {
+    const x = i * BLOCK;
+    for (let j = gz0; j <= gz1; j++) {
+      const z = j * BLOCK + BLOCK / 2;
+      if (Math.hypot(x, z) < CORE_R - 20 || !seen(x, z, R)) continue;
+      root(AUX, x, 0, z, Math.PI / 2);
+      put('box', AUX, 0, .005, 0, BLOCK, .03, ROAD_HALF * 2 + 3.4, CITY_PAVE);
+      put('box', AUX, 0, .02, 0, BLOCK, .03, ROAD_HALF * 2, CITY_ROAD);
+      if (Math.hypot(x - px, z - pz) < 170) for (let d = -21; d <= 21; d += 9)
+        put('box', AUX, d, .045, 0, 4, .02, .36, CITY_LINE, .15);
+    }
+  }
+  for (let j = gz0; j <= gz1 + 1; j++) {
+    const z = j * BLOCK;
+    for (let i = gx0; i <= gx1; i++) {
+      const x = i * BLOCK + BLOCK / 2;
+      if (Math.hypot(x, z) < CORE_R - 20 || !seen(x, z, R)) continue;
+      root(AUX, x, 0, z, 0);
+      put('box', AUX, 0, .005, 0, BLOCK, .03, ROAD_HALF * 2 + 3.4, CITY_PAVE);
+      put('box', AUX, 0, .02, 0, BLOCK, .03, ROAD_HALF * 2, CITY_ROAD);
+      if (Math.hypot(x - px, z - pz) < 170) for (let d = -21; d <= 21; d += 9)
+        put('box', AUX, d, .045, 0, 4, .02, .36, CITY_LINE, .15);
+    }
+  }
+  // the eight bazaar roads keep going out of the old city
+  for (const b of BAZAARS) for (let r = 420; r < Math.hypot(px, pz) + R; r += 56) {
+    const x = b.cx * (r + 28), z = b.cz * (r + 28);
+    if (Math.hypot(x - px, z - pz) > R || !seen(x, z, R)) continue;
+    root(AUX, x, 0, z, b.a);
+    put('box', AUX, 0, .015, 0, 56, .03, STREET_HALF * 2 + 3, CITY_PAVE);
+    put('box', AUX, 0, .03, 0, 56, .03, STREET_HALF * 2, CITY_ROAD);
+    for (let d = -21; d <= 21; d += 9) put('box', AUX, d, .055, 0, 4, .02, .36, CITY_LINE, .15);
+  }
+  // buildings on lots, with lit windows, shops, roofs and water tanks
+  for (let ci = gx0; ci <= gx1; ci++) for (let cj = gz0; cj <= gz1; cj++)
+    for (let lx = 0; lx < 2; lx++) for (let lz = 0; lz < 2; lz++) {
+      const bx = ci * BLOCK + (lx ? 38.5 : 17.5), bz = cj * BLOCK + (lz ? 38.5 : 17.5);
+      const dp = Math.hypot(bx - px, bz - pz);
+      if (dp > R || !seen(bx, bz, R)) continue;
+      const b = buildingAt(bx, bz);
+      if (!b) { // park / empty plot: grass, trees, a bench
+        if (Math.hypot(bx, bz) < CORE_R) continue;
+        root(AUX, bx, 0, bz, 0);
+        put('box', AUX, 0, .02, 0, 19, .04, 19, CITY_GRASS);
+        for (let k = 0; k < 4; k++) {
+          const tx = (hash2(bx + k, bz) - .5) * 14, tz = (hash2(bx, bz + k) - .5) * 14;
+          put('box', AUX, tx, 1.1, tz, .32, 2.2, .32, CITY_TRUNK);
+          put('ball', AUX, tx, 3.1, tz, 2.6, 2.4, 2.6, CITY_LEAF);
+        }
+        continue;
+      }
+      const col = CITY_COLS[Math.floor(b.seed * CITY_COLS.length) % CITY_COLS.length];
+      root(AUX, bx, 0, bz, 0);
+      put('box', AUX, 0, b.h / 2, 0, b.hx * 2, b.h, b.hz * 2, col);
+      put('box', AUX, 0, b.h + .18, 0, b.hx * 2 + .4, .36, b.hz * 2 + .4, CITY_ROOF);
+      if (hash2(b.li + 7, b.lj) < .55) // rooftop water tank
+        put('drum', AUX, (hash2(b.li, b.lj + 3) - .5) * 8, b.h + 1, (hash2(b.li + 5, b.lj) - .5) * 8, 1.5, 1.5, 1.5, CITY_TANK);
+      if (dp < 155) { // window strips on the two faces towards the camera
+        const floors = Math.min(8, Math.floor(b.h / 3.1));
+        for (let f = 1; f <= floors; f++) {
+          const y = f * 3.1 - .6, lit = hash2(b.li + f * 17, b.lj) < .55;
+          const wc = lit ? CITY_WIN : CITY_WIN_D, we = lit ? .95 : .08;
+          if (px >= bx) put('box', AUX, b.hx + .04, y, 0, .08, 1.25, b.hz * 1.55, wc, we);
+          else put('box', AUX, -b.hx - .04, y, 0, .08, 1.25, b.hz * 1.55, wc, we);
+          if (pz >= bz) put('box', AUX, 0, y, b.hz + .04, b.hx * 1.55, 1.25, .08, wc, we);
+          else put('box', AUX, 0, y, -b.hz - .04, b.hx * 1.55, 1.25, .08, wc, we);
+        }
+        // ground-floor shopfront + awning facing the nearest road
+        const shop = CITY_SHOP[Math.floor(hash2(b.li + 31, b.lj) * CITY_SHOP.length) % CITY_SHOP.length];
+        const sx = (bx % BLOCK + BLOCK) % BLOCK < 28 ? -1 : 1;
+        put('box', AUX, sx * (b.hx + .06), 1.35, 0, .12, 2.7, b.hz * 1.5, CITY_WIN_D, .25);
+        put('box', AUX, sx * (b.hx + .75), 2.95, 0, 1.6, .14, b.hz * 1.6, shop, .3);
+        put('box', AUX, sx * (b.hx + .1), 3.55, 0, .16, .62, b.hz * 1.3, shop, .85);
+      }
+    }
+  // street lamps + trees along the grid roads near the player
+  for (let i = gx0; i <= gx1 + 1; i++) for (let j = gz0; j <= gz1; j++) {
+    const x = i * BLOCK + (j % 2 ? ROAD_HALF + 1.2 : -ROAD_HALF - 1.2), z = j * BLOCK + 14;
+    if (Math.hypot(x, z) < CORE_R || Math.hypot(x - px, z - pz) > 185 || !seen(x, z, 200)) continue;
+    root(AUX, x, 0, z, 0);
+    put('box', AUX, 0, 2.4, 0, .14, 4.8, .14, CITY_POLE);
+    put('box', AUX, 0, 4.85, 0, .5, .24, .5, CITY_LAMP, 1.6);
+    glow(x, 4.85, z, 2.8, .4, .27, .12);
+    const tx = i * BLOCK - (j % 2 ? ROAD_HALF + 1.6 : -ROAD_HALF - 1.6), tz = j * BLOCK + 42;
+    if (Math.hypot(tx - px, tz - pz) < 185 && seen(tx, tz, 200)) {
+      root(AUX, tx, 0, tz, 0);
+      put('box', AUX, 0, 1.15, 0, .34, 2.3, .34, CITY_TRUNK);
+      put('ball', AUX, 0, 3.3, 0, 2.9, 2.7, 2.9, CITY_LEAF);
+      put('ball', AUX, .8, 2.6, .4, 1.9, 1.8, 1.9, CITY_LEAF);
+    }
+  }
+}
+// a point on an endless-city road near the player (for people/cars/money recycling)
+function roadNearPlayer(minD = 30, maxD = 75) {
+  for (let n = 0; n < 20; n++) {
+    const a = rand(0, TAU), d = rand(minD, maxD);
+    let x = P.x + Math.cos(a) * d, z = P.z + Math.sin(a) * d;
+    if (Math.random() < .5) x = Math.round(x / BLOCK) * BLOCK + rand(-4.5, 4.5);
+    else z = Math.round(z / BLOCK) * BLOCK + rand(-4.5, 4.5);
+    if (isWalkable(x, z, .6, true)) return { x, z };
+  }
+  return { x: P.x + 30, z: P.z };
+}
+function recycleFarThings() {
+  // vehicles, ramps and money follow the player into the endless city
+  for (const v of vehicles) {
+    if (P.car === v || Math.hypot(v.x - P.x, v.z - P.z) < 270) continue;
+    const q = roadNearPlayer(55, 105);
+    v.x = q.x; v.z = q.z; v.yaw = Math.random() < .5 ? 0 : Math.PI / 2;
+    if (Math.random() < .5) v.yaw += Math.PI;
+    v.speed = 0; v.y = 0; v.air = false;
+  }
+  for (const r of ramps) {
+    if (Math.hypot(r.x - P.x, r.z - P.z) < 320) continue;
+    const q = roadNearPlayer(70, 120);
+    r.x = q.x; r.z = q.z; r.yaw = Math.random() < .5 ? 0 : Math.PI / 2;
+  }
+  for (const m of moneyPicks) {
+    if (Math.hypot(m.x - P.x, m.z - P.z) < 300) continue;
+    const q = roadNearPlayer(35, 90); m.x = q.x; m.z = q.z;
+  }
+}
+
 function drawFun(t) {
+  drawEndlessCity(t);
   drawPeople(t);
   drawPolice(t);
   drawMoneyPicks(t);
@@ -3571,7 +3810,7 @@ function explode(b) {
 /* ---------- drawing the mission's things ---------- */
 const BOX_WHITE = hex('#eef0ea'), BOX_RED = hex('#d6202c'), BOMB_BODY = hex('#2c3a22'), BOMB_CAP = hex('#c9912f');
 const NPC_LOOK = {
-  size: .98, bulk: 1.08, head: 1.08, hem: true, loose: true, hairShape: 'hair_short', skin: hex('#b57a55'), shirt: hex('#e6e1d3'), sleeve: hex('#e6e1d3'), forearm: hex('#b57a55'),
+  size: .99, bulk: 1.04, head: 1.0, hem: true, loose: true, hairShape: 'hair_short', skin: hex('#b57a55'), shirt: hex('#e6e1d3'), sleeve: hex('#e6e1d3'), forearm: hex('#b57a55'),
   trouser: hex('#c9c3b4'), shoe: hex('#3a2a1e'), vest: hex('#6b5232'), hair: hex('#8f8a84'), beard: hex('#d5d1c9'), cap: hex('#f4f1e8')
 };
 function pillar(x, z, t, r, g, b) {
@@ -3974,14 +4213,30 @@ const mapBase = paint(200, 200, g => {
   disc(17 * MAP_K, '#2c5540');
 });
 function drawMap() {
-  const g = mapCtx, X = x => 100 + x * MAP_K, Y = z => 100 + z * MAP_K;
-  const inMap = (x, z) => { const d = Math.hypot(x, z), k = d > WORLD_R ? WORLD_R / d : 1; return [X(x * k), Y(z * k)]; };
+  const g = mapCtx, farOut = Math.hypot(P.x, P.z) > 380;
+  const X = farOut ? x => 100 + (x - P.x) * .42 : x => 100 + x * MAP_K;
+  const Y = farOut ? z => 100 + (z - P.z) * .42 : z => 100 + z * MAP_K;
+  const inMap = (x, z) => {
+    if (farOut) return [clamp(X(x), 6, 194), clamp(Y(z), 6, 194)];
+    const d = Math.hypot(x, z), k = d > WORLD_R ? WORLD_R / d : 1; return [X(x * k), Y(z * k)];
+  };
   const dot = (p, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], r, 0, TAU); g.fill(); };
   g.clearRect(0, 0, 200, 200);
-  g.drawImage(mapBase, 0, 0);
+  if (farOut) { // endless grid streets around the player
+    g.fillStyle = 'rgba(10,13,34,.82)'; g.beginPath(); g.arc(100, 100, 100, 0, TAU); g.fill();
+    g.strokeStyle = '#4a4d72'; g.lineWidth = 6;
+    for (let i = Math.floor((P.x - 240) / BLOCK); i <= Math.floor((P.x + 240) / BLOCK) + 1; i++) {
+      g.beginPath(); g.moveTo(X(i * BLOCK), 0); g.lineTo(X(i * BLOCK), 200); g.stroke();
+    }
+    for (let j = Math.floor((P.z - 240) / BLOCK); j <= Math.floor((P.z + 240) / BLOCK) + 1; j++) {
+      g.beginPath(); g.moveTo(0, Y(j * BLOCK)); g.lineTo(200, Y(j * BLOCK)); g.stroke();
+    }
+    g.fillStyle = 'rgba(247,238,219,.75)'; g.font = '700 8px sans-serif'; g.textAlign = 'center';
+    g.fillText('GREATER FAISALABAD', 100, 22);
+  } else g.drawImage(mapBase, 0, 0);
   const hp = G.tower / G.towerMax;
   g.fillStyle = G.towerHit > 0 ? '#ff4b55' : hp > .5 ? '#ffc45c' : '#ff8a3d';
-  g.fillRect(92, 92, 16, 16);
+  if (!farOut) g.fillRect(92, 92, 16, 16);
   for (const z of zombies) if (!z.dead) dot(inMap(z.x, z.z), z.type === 'boss' ? 9 : z.type === 'pehlwan' ? 5.5 : 3.6, z.type === 'boss' ? '#d05bff' : '#ff4b55');
   for (const p of pickups) dot(inMap(p.x, p.z), 3.5, '#8fe06a');
   if (rickshaw) dot(inMap(rickshaw.x, rickshaw.z), 6, '#19e0c5');
