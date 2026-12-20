@@ -300,7 +300,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>FSD City</h1>
       <div class="urdu">Faisalabad</div>
       <p class="tag">Open city missions in Faisalabad</p>
-      <p class="intro">UPDATE v14 — Better 3D result! Real sunlight and shadows, shiny car reflections, detailed buildings and roads, clouds and sun in the sky! Jump ramps removed from all roads: clear driving everywhere! Realistic detailed cars and bikes, promo style: sculpted sports body, glass cabin, LED lights, alloy wheels, reflections, detailed motorbike! Full MAP screen! Tap MAP (or the minimap) to pause and see the whole city: roads, districts, you, mission marker and police. Pinch or use + / − to zoom, drag to look around, tap the map to close. Missions are strictly step by step: finish Mission 1 to unlock Mission 2, and so on through all 32 missions (story, side jobs, then city). Locked missions are grey with a lock. CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
+      <p class="intro">UPDATE v15 — Speedometer removed: no speed display while driving, clear screen! Better 3D result! Real sunlight and shadows, shiny car reflections, detailed buildings and roads, clouds and sun in the sky! Jump ramps removed from all roads: clear driving everywhere! Realistic detailed cars and bikes, promo style: sculpted sports body, glass cabin, LED lights, alloy wheels, reflections, detailed motorbike! Full MAP screen! Tap MAP (or the minimap) to pause and see the whole city: roads, districts, you, mission marker and police. Pinch or use + / − to zoom, drag to look around, tap the map to close. Missions are strictly step by step: finish Mission 1 to unlock Mission 2, and so on through all 32 missions (story, side jobs, then city). Locked missions are grey with a lock. CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
@@ -5280,14 +5280,14 @@ function updateHud() {
   textOf('ammoText', String(Math.ceil(Math.max(0, P.hp))));
   textOf('walletText', rs(save.money));
   textOf('gainText', G.gainT > 0 ? '+' + rs(G.gain) : '');
-  textOf('gunText', P.car ? VEHICLE_TYPES[P.car.kind].name + ' ' + Math.round(Math.abs(P.car.speed) * 3.6) + ' km/h' : 'Health');
+  textOf('gunText', 'Health'); // UPDATE v15: speedometer removed
   hudSet('hp', Math.max(0, P.hp / P.maxHp).toFixed(3), v => { $('hpFill').style.transform = `scaleX(${v})`; });
   hudSet('low', P.hp < P.maxHp * .35, v => { $('hpBar').classList.toggle('low', v); });
   hudSet('charge', G.charge.toFixed(2), v => { $('bellBtn').style.setProperty('--charge', v); });
   hudSet('ready', G.charge >= 1, v => { $('bellBtn').classList.toggle('ready', v); });
   hudSet('on', !!target, v => { $('cross').classList.toggle('on', v); });
   { const near = !P.car && G.state === 'play' ? nearestVehicle(CAR_ENTER_DIST) : null;
-    const label = P.car ? VEHICLE_TYPES[P.car.kind].name + ' · ' + Math.round(Math.abs(P.car.speed) * 3.6) + ' km/h · ' + (touchDevice ? 'hold GAS to drive' : 'W drives, F gets out')
+    const label = P.car ? '' // UPDATE v15: no speedometer / driving prompt while driving
       : near ? (touchDevice ? 'Tap CAR to drive the ' : 'Press F to drive the ') + VEHICLE_TYPES[near.kind].name : '';
     hudSet('carPrompt', label, v => { $('carPrompt').hidden = !v; $('carPrompt').textContent = v; });
     $('carBtn').hidden = !(G.state === 'play' && (!!P.car || !!near)); // UPDATE v10: set directly every frame, never cached — hidden unless driving (OUT) or next to a vehicle
