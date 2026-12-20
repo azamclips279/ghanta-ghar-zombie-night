@@ -300,7 +300,7 @@ h2{font-size:22px;line-height:1.2;color:var(--lamp)}
       <h1>FSD City</h1>
       <div class="urdu">Faisalabad</div>
       <p class="tag">Open city missions in Faisalabad</p>
-      <p class="intro">UPDATE v13 — Jump ramps removed from all roads: clear driving everywhere, no jumps in the way! Realistic detailed cars and bikes, promo style: sculpted sports body, glass cabin, LED lights, alloy wheels, reflections, detailed motorbike! Full MAP screen! Tap MAP (or the minimap) to pause and see the whole city: roads, districts, you, mission marker and police. Pinch or use + / − to zoom, drag to look around, tap the map to close. Missions are strictly step by step: finish Mission 1 to unlock Mission 2, and so on through all 32 missions (story, side jobs, then city). Locked missions are grey with a lock. CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
+      <p class="intro">UPDATE v14 — Better 3D result! Real sunlight and shadows, shiny car reflections, detailed buildings and roads, clouds and sun in the sky! Jump ramps removed from all roads: clear driving everywhere! Realistic detailed cars and bikes, promo style: sculpted sports body, glass cabin, LED lights, alloy wheels, reflections, detailed motorbike! Full MAP screen! Tap MAP (or the minimap) to pause and see the whole city: roads, districts, you, mission marker and police. Pinch or use + / − to zoom, drag to look around, tap the map to close. Missions are strictly step by step: finish Mission 1 to unlock Mission 2, and so on through all 32 missions (story, side jobs, then city). Locked missions are grey with a lock. CAR button only appears when you walk up to a vehicle! FSD City Story! 15 story missions: party pickup, alley fight, mall chase, car chase, demolition, jailbreak rescue, mansion takeover, uniform escape and the final boss. Plus side jobs — taxi, pizza, vigilante, fire rescue, ambulance — and the 12 city missions. Real day/night, traffic, solid crashes, no zone limit!</p>
       <p class="short">Left thumb moves you, right thumb turns the camera.</p>
       <p class="turn">Turn your phone sideways after pressing Start</p>
       <dl class="how">
@@ -879,22 +879,40 @@ const HIGH = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\n
 const LIT_FS = HIGH + `
 varying vec3 vW, vN; varying vec2 vUV; varying vec4 vC;
 uniform sampler2D uTex, uLight;
-uniform vec3 uCam, uAmbient, uSun, uSunDir, uFog;
+uniform vec3 uCam, uAmbient, uSun, uSunDir, uFog, uSkyCol;
 uniform vec4 uFlash;
-uniform float uFogDensity, uLamps, uRim;
+uniform vec2 uRes;
+uniform float uFogDensity, uLamps, uRim, uDay;
 void main(){
   vec4 t = texture2D(uTex, vUV);
   if (t.a < 0.5) discard;
   vec3 base = t.rgb * vC.rgb;
   vec3 n = normalize(vN);
+  vec3 viewDir = normalize(uCam - vW);
   float up = 0.78 + 0.22 * n.y;
-  vec3 light = uAmbient * up + uSun * max(dot(n, uSunDir), 0.0);
+  // UPDATE v14: hemisphere sky/ground ambient + soft wrap sunlight
+  vec3 hemi = mix(uAmbient * vec3(0.72, 0.62, 0.55), uAmbient * vec3(1.08, 1.1, 1.18), n.y * 0.5 + 0.5);
+  float wrap = clamp((dot(n, uSunDir) + 0.35) / 1.35, 0.0, 1.0);
+  vec3 light = hemi * up + uSun * wrap * wrap * 1.12;
   light += texture2D(uLight, vW.xz / 385.0 + 0.5).rgb * clamp(1.2 - vW.y / 8.0, 0.0, 1.0) * uLamps * up;
   vec3 d = uFlash.xyz - vW;
   light += vec3(1.0, 0.72, 0.36) * (uFlash.w / (1.0 + dot(d, d) * 0.22));
-  vec3 c = base * light + base * vC.a;
-  float rim = pow(1.0 - clamp(dot(n, normalize(uCam - vW)), 0.0, 1.0), 3.0);
-  c += (base + 0.2) * (uSun * 0.9 + 0.05) * rim * uRim * (0.4 + 0.6 * up);
+  // UPDATE v14: contact shading - walls darken near the ground, roofs stay bright
+  float ao = mix(1.0, mix(0.62, 1.0, clamp(vW.y / 3.2, 0.0, 1.0)), 1.0 - abs(n.y));
+  vec3 c = base * light * ao + base * vC.a;
+  // UPDATE v14: sun specular + sky reflection (cars, glass and roads shine)
+  vec3 halfDir = normalize(uSunDir + viewDir);
+  float gloss = 0.10 + 0.55 * clamp(n.y, 0.0, 1.0);
+  c += uSun * pow(max(dot(n, halfDir), 0.0), 56.0) * gloss * (0.25 + 0.75 * uDay);
+  float fres = pow(1.0 - clamp(dot(n, viewDir), 0.0, 1.0), 3.0);
+  c += uSkyCol * fres * (0.05 + 0.20 * clamp(n.y, 0.0, 1.0)) * (0.3 + 0.7 * uDay);
+  c += (base + 0.2) * (uSun * 0.9 + 0.05) * fres * uRim * (0.4 + 0.6 * up);
+  // UPDATE v14: gentle filmic grade, richer colour, soft vignette
+  c = mix(c, c / (c + 0.72) * 1.42, 0.34);
+  float lum = dot(c, vec3(0.299, 0.587, 0.114));
+  c = mix(vec3(lum), c, 1.14);
+  vec2 vuv = gl_FragCoord.xy / uRes - 0.5;
+  c *= 1.0 - dot(vuv, vuv) * 0.34;
   float f = length(vW - uCam) * uFogDensity;
   gl_FragColor = vec4(mix(uFog, c, exp(-f * f)), 1.0);
 }`;
@@ -930,18 +948,39 @@ uniform vec3 uF, uR, uU;
 varying vec3 vRay;
 void main(){ vRay = uF + uR * aPos.x + uU * aPos.y; gl_Position = vec4(aPos, 0.0, 1.0); }`, HIGH + `
 varying vec3 vRay;
-uniform vec3 uTop, uHorizon, uMoon;
+uniform vec3 uTop, uHorizon, uMoon, uSunDir;
 uniform float uStars, uDawn;
+float hash21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void main(){
   vec3 d = normalize(vRay);
   float h = clamp(d.y, 0.0, 1.0);
-  vec3 c = mix(uHorizon, uTop, pow(h, 0.5));
+  vec3 c = mix(uHorizon, uTop, pow(h, 0.42));
+  c += uHorizon * pow(1.0 - h, 6.0) * 0.35; // UPDATE v14: horizon haze
+  // UPDATE v14: soft clouds by day, faint moonlit wisps by night
+  if (d.y > 0.015) {
+    vec2 cp = d.xz / (d.y + 0.22);
+    float cl = vnoise(cp * 1.35 + vec2(3.7, 1.2)) * 0.55
+             + vnoise(cp * 3.1 + vec2(9.1, 4.4)) * 0.30
+             + vnoise(cp * 6.7 + vec2(1.3, 8.8)) * 0.15;
+    float cover = smoothstep(0.52, 0.78, cl) * smoothstep(0.015, 0.16, d.y);
+    vec3 cloudCol = mix(vec3(0.10, 0.12, 0.20), vec3(1.02, 1.0, 0.98), uDawn);
+    cloudCol *= 0.82 + 0.30 * cl;
+    c = mix(c, cloudCol, cover * mix(0.35, 0.82, uDawn));
+  }
   vec2 g = floor(d.xz / (d.y + 0.35) * 110.0);
   c += step(0.997, fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453)) * uStars * h * vec3(0.8, 0.85, 1.0);
   float m = dot(d, uMoon);
   c += (vec3(0.93, 0.94, 0.86) * smoothstep(0.99925, 0.99945, m) + vec3(0.16, 0.2, 0.34) * pow(max(m, 0.0), 90.0)) * uStars;
-  float s = max(dot(d, normalize(vec3(0.95, 0.12, -0.25))), 0.0);
-  c += (vec3(1.0, 0.5, 0.2) * pow(s, 6.0) * 0.7 + vec3(1.0, 0.85, 0.5) * smoothstep(0.998, 0.9986, s)) * uDawn;
+  // UPDATE v14: real sun disc + glow following the game clock
+  float s = max(dot(d, uSunDir), 0.0);
+  c += (vec3(1.0, 0.62, 0.28) * pow(s, 10.0) * 0.45 + vec3(1.0, 0.88, 0.62) * pow(s, 240.0) * 0.9
+      + vec3(1.0, 0.96, 0.86) * smoothstep(0.99955, 0.99985, s) * 1.6) * uDawn;
   gl_FragColor = vec4(c, 1.0);
 }`, ['aPos']);
 
@@ -1219,6 +1258,9 @@ const paintBrick = () => paintT(256, 256, g => {
     const x = i * 64 + (row % 2) * 32, y = row * 32, c = spick(tones);
     rect(g, x + 1.5, y + 1.5, 61, 29, c);
     rect(g, x + 1.5, y + 1.5, 61, 3, 'rgba(255,200,160,.22)');
+    rect(g, x + 1.5, y + 25, 61, 5.5, 'rgba(40,14,8,.30)'); // UPDATE v14: brick shade
+    rect(g, x + 1.5, y + 1.5, 3, 29, 'rgba(255,215,180,.13)');
+    if (srand() < .4) rect(g, x + srand(6, 50), y + srand(5, 20), srand(3, 9), srand(2, 5), 'rgba(45,18,10,.35)');
     if (x < 0) rect(g, x + 257.5, y + 1.5, 61, 29, c);
   }
   speckle(g, 256, 256, 1400, 3, ['rgba(60,20,10,.28)', 'rgba(255,205,170,.18)']);
@@ -1227,10 +1269,31 @@ const paintPlaster = () => paintT(256, 256, g => {
   rect(g, 0, 0, 256, 256, '#d9d2c6');
   speckle(g, 256, 256, 2200, 4, ['rgba(90,70,60,.12)', 'rgba(255,255,255,.2)']);
   for (let i = 0; i < 14; i++) rect(g, srand(0, 250), srand(0, 200), srand(2, 6), srand(20, 60), 'rgba(80,60,45,.08)');
+  // UPDATE v14: repair patches, hairline cracks, damp at the foot of the wall
+  for (let i = 0; i < 7; i++) { const x = srand(0, 200), y = srand(0, 200), w = srand(24, 60), h = srand(18, 48);
+    rect(g, x, y, w, h, srand() < .5 ? 'rgba(255,250,238,.16)' : 'rgba(105,85,70,.14)');
+    g.strokeStyle = 'rgba(80,62,50,.25)'; g.lineWidth = 1; g.strokeRect(x, y, w, h); }
+  g.strokeStyle = 'rgba(70,54,44,.4)'; g.lineWidth = 1;
+  for (let i = 0; i < 8; i++) { let x = srand(0, 256), y = srand(0, 120); g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 6; k++) { x += srand(-7, 7); y += srand(8, 22); g.lineTo(x, y); } g.stroke(); }
+  const damp = g.createLinearGradient(0, 196, 0, 256);
+  damp.addColorStop(0, 'rgba(60,48,38,0)'); damp.addColorStop(1, 'rgba(60,48,38,.34)');
+  rect(g, 0, 196, 256, 60, damp);
 });
 const paintRoad = () => paintT(256, 256, g => {
-  rect(g, 0, 0, 256, 256, '#55525a');
-  speckle(g, 256, 256, 3800, 3, ['#63606a', '#49464f', '#6e6a70', '#3f3c45']);
+  rect(g, 0, 0, 256, 256, '#45434b'); // UPDATE v14: darker, richer asphalt
+  speckle(g, 256, 256, 5200, 3, ['#57555f', '#38363f', '#66626a', '#2f2d35', '#7a767e']);
+  // UPDATE v14: tar patches, oil stains, polished tyre bands, loose gravel
+  for (let i = 0; i < 5; i++) { const x = srand(0, 190), y = srand(0, 190), w = srand(34, 74), h = srand(26, 60);
+    rect(g, x, y, w, h, 'rgba(24,23,29,.55)'); g.strokeStyle = 'rgba(12,11,16,.8)'; g.lineWidth = 2.5; g.strokeRect(x, y, w, h); }
+  for (let i = 0; i < 7; i++) { const x = srand(20, 236), y = srand(20, 236), r = srand(9, 26);
+    const q = g.createRadialGradient(x, y, 0, x, y, r);
+    q.addColorStop(0, 'rgba(10,10,14,.5)'); q.addColorStop(1, 'rgba(10,10,14,0)');
+    g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  for (const bx of [52, 178]) { const q = g.createLinearGradient(bx - 26, 0, bx + 26, 0);
+    q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.5, 'rgba(210,215,230,.10)'); q.addColorStop(1, 'rgba(255,255,255,0)');
+    rect(g, bx - 26, 0, 52, 256, q); }
+  speckle(g, 256, 256, 500, 2, ['rgba(190,185,175,.5)', 'rgba(20,19,24,.6)']);
   g.strokeStyle = 'rgba(20,18,24,.45)'; g.lineWidth = 1.5;
   for (let i = 0; i < 6; i++) {
     let x = srand(20, 236), y = srand(20, 236);
@@ -1244,12 +1307,26 @@ const paintPaving = () => paintT(256, 256, g => {
   for (let row = 0; row < 8; row++) for (let i = 0; i < 4; i++) {
     const x = i * 64 + (row % 2) * 32, y = row * 32, c = spick(['#b79a7c', '#ab8d70', '#c1a586', '#a58b76']);
     rect(g, x + 1.5, y + 1.5, 61, 29, c); if (x > 192) rect(g, x - 254.500, y + 1.5, 61, 29, c);
+    rect(g, x + 1.5, y + 1.5, 61, 2.5, 'rgba(255,244,220,.35)'); // UPDATE v14: slab bevel light
+    rect(g, x + 1.5, y + 26.5, 61, 4, 'rgba(50,34,24,.32)');
   }
   speckle(g, 256, 256, 1500, 3, ['rgba(40,25,20,.2)', 'rgba(255,240,220,.14)']);
+  for (let i = 0; i < 9; i++) { const x = srand(0, 256), y = srand(0, 256), r = srand(12, 34); // UPDATE v14: worn stains
+    const q = g.createRadialGradient(x, y, 0, x, y, r);
+    q.addColorStop(0, 'rgba(52,38,28,.28)'); q.addColorStop(1, 'rgba(52,38,28,0)');
+    g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
 });
 const paintGrass = () => paintT(128, 128, g => {
-  rect(g, 0, 0, 128, 128, '#2f5b37');
+  rect(g, 0, 0, 128, 128, '#2a5231');
   speckle(g, 128, 128, 1300, 3, ['#3d7044', '#27492f', '#4b8250', '#315f39']);
+  g.lineWidth = 1; // UPDATE v14: grass blades and dry patches
+  for (let i = 0; i < 900; i++) { const x = srand(0, 128), y = srand(0, 128);
+    g.strokeStyle = spick(['rgba(110,190,110,.5)', 'rgba(30,70,38,.6)', 'rgba(160,200,110,.35)']);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + srand(-2, 2), y - srand(2, 5)); g.stroke(); }
+  for (let i = 0; i < 5; i++) { const x = srand(0, 128), y = srand(0, 128), r = srand(10, 24);
+    const q = g.createRadialGradient(x, y, 0, x, y, r);
+    q.addColorStop(0, 'rgba(150,130,70,.30)'); q.addColorStop(1, 'rgba(150,130,70,0)');
+    g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
 });
 
 const SHOPS = [['SWEET HOUSE', '#e2475f'], ['MEDICAL STORE', '#19a99a'], ['CLOTH HOUSE', '#3f7fd1'], ['MOBILE ZONE', '#8a56b8'],
@@ -1266,6 +1343,17 @@ const paintFacades = () => paintT(1024, 1024, g => {
       for (let i = 0; i < 3; i++) {
         const wx = x + 20 + i * 78, lit = srand() < .38;
         rect(g, wx - 5, fy - 5, 70, 98, '#f1e6cc'); rect(g, wx, fy, 60, 88, lit ? '#ffcc73' : '#232b3f');
+        // UPDATE v14: glass sky reflection streak + frame shadow + AC unit
+        g.save(); g.beginPath(); g.rect(wx, fy, 60, 88); g.clip();
+        g.fillStyle = lit ? 'rgba(255,255,240,.20)' : 'rgba(165,205,245,.34)';
+        g.beginPath(); g.moveTo(wx + 6, fy + 88); g.lineTo(wx + 34, fy); g.lineTo(wx + 50, fy); g.lineTo(wx + 22, fy + 88); g.fill();
+        g.fillStyle = 'rgba(140,190,240,.16)';
+        g.beginPath(); g.moveTo(wx + 40, fy + 88); g.lineTo(wx + 58, fy + 30); g.lineTo(wx + 60, fy + 30); g.lineTo(wx + 48, fy + 88); g.fill();
+        g.restore();
+        rect(g, wx, fy + 84, 60, 4, 'rgba(20,14,10,.45)');
+        if (srand() < .45) { const ax2 = wx + (srand() < .5 ? -2 : 34);
+          rect(g, ax2, fy + 96, 28, 18, '#c9ccd2'); rect(g, ax2 + 2, fy + 99, 24, 3, '#7d838e');
+          rect(g, ax2 + 2, fy + 105, 24, 3, '#7d838e'); rect(g, ax2 + 2, fy + 111, 24, 2, '#7d838e'); }
         rect(g, wx + 28, fy, 4, 88, '#6b4a36'); rect(g, wx, fy + 40, 60, 4, '#6b4a36');
         if (lit) glowArea(g, wx, fy, 60, 88, .38);
         else if (srand() < .5) rect(g, wx + 2, fy + 2, 25, 84, '#3f6b5e');
@@ -1292,7 +1380,15 @@ const paintFacades = () => paintT(1024, 1024, g => {
     } else {
       for (let i = 0; i < 120; i += 9) { rect(g, x + 16, y + 392 + i, 224, 6, '#77808c'); rect(g, x + 16, y + 398 + i, 224, 3, '#474e59'); }
     }
+    // UPDATE v14: posters and wall grime beside the shop
+    for (let i = 0; i < 3; i++) { const px2 = x + srand(6, 220);
+      rect(g, px2, y + 300 + srand(0, 18), 20, 28, spick(['#f4e8c8', '#ffd9e2', '#cfe8ff', '#fff3b0']));
+      rect(g, px2 + 2, y + 304 + srand(0, 18), 16, 4, 'rgba(60,40,40,.55)'); }
+    const foot = g.createLinearGradient(0, y + 430, 0, y + 512);
+    foot.addColorStop(0, 'rgba(40,28,20,0)'); foot.addColorStop(1, 'rgba(40,28,20,.38)');
+    rect(g, x, y + 430, 256, 82, foot);
     rect(g, x + 4, y + 334, 248, 50, color); rect(g, x + 9, y + 339, 238, 40, 'rgba(255,255,255,.14)');
+    rect(g, x + 4, y + 380, 248, 5, 'rgba(25,15,10,.5)'); // sign shadow line
     g.fillStyle = '#fff7e2'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '25px Bungee, "Arial Black", sans-serif';
     g.fillText(name, x + 128, y + 360, 232);
@@ -1796,6 +1892,25 @@ function paintGround() {
       for (let s2 = -6.4; s2 <= 6.4; s2 += 1.6)
         groundQuad(flat, [p(rr - 2.4, s2), p(rr + 2.4, s2), p(rr + 2.4, s2 + .85), p(rr - 2.4, s2 + .85)], .045, 1, WHITE);
   }
+  // UPDATE v14: manholes, drain grates and painted kerbs along the bazaar roads
+  for (const b of BAZAARS) {
+    const p = (r, s2) => [b.cx * r - b.cz * s2, b.cz * r + b.cx * s2];
+    for (let r = 30; r < WORLD_R - 10; r += 26) {
+      const m = p(r + srand(-4, 4), srand(-3.4, 3.4));
+      lathe(flat, m[0], m[1], [[.46, .045], [.46, .075], [.38, .085], [0, .085]], 14, hex('#2e2c33'));
+      lathe(flat, m[0], m[1], [[.30, .088], [.30, .095], [0, .095]], 14, hex('#45424c'));
+    }
+    for (let r = 24; r < WORLD_R - 8; r += 18) for (const side of [-1, 1]) {
+      const q = p(r, side * (STREET_HALF - .85));
+      block(flat, q[0], .055, q[1], 1.15, .05, .5, b.a, hex('#33313a'));
+      for (let k = -2; k <= 2; k++) { const gq = p(r + k * .22, side * (STREET_HALF - .85));
+        block(flat, gq[0], .085, gq[1], .07, .03, .42, b.a, hex('#17161c')); }
+    }
+    for (let r = 16; r < WORLD_R - 4; r += 4) for (const side of [-1, 1]) {
+      const q = p(r + 1, side * (STREET_HALF + .12));
+      block(flat, q[0], .09, q[1], 2, .18, .24, b.a, hex(((r / 4) | 0) % 2 ? '#e8e2cc' : '#2b2b31'));
+    }
+  }
   annulus(pave, 0, 10, .02, 4, [1, 1, 1]);
   annulus(grass, 10, 17, .03, 3, [1, 1, 1]);
   lathe(stone, 0, 0, [[10.25, 0], [10.25, .22], [9.95, .22], [9.95, 0]], 48, hex('#c9775c'), 0, 2);
@@ -1838,6 +1953,20 @@ function shopUnit(x, z, yaw, w, d, h, k) {
   quad(flat, at(-w / 2, h - .02, d / 2), at(w / 2, h - .02, d / 2), at(w / 2, h - .02, -d / 2), at(-w / 2, h - .02, -d / 2), [0, 1, 0], hex('#4a3a40'));
   const lip = at(0, h + .22, d / 2 - .16);
   block(wallB, lip[0], lip[1], lip[2], w, .46, .3, yaw, tint, 0, 4);
+  // UPDATE v14: dark plinth, cornice ledge, drainpipe and side windows catch the light
+  const plinth = at(0, .32, d / 2 + .03);
+  block(flat, plinth[0], plinth[1], plinth[2], w + .06, .64, .1, yaw, hex('#4c3d38'));
+  const cornice = at(0, h - .12, d / 2 + .07);
+  block(flat, cornice[0], cornice[1], cornice[2], w + .14, .2, .22, yaw, hex('#e8dcc2'), .05);
+  const pipe = at(w / 2 - .18, h / 2, d / 2 + .09);
+  block(flat, pipe[0], pipe[1], pipe[2], .09, h, .09, yaw, hex('#5a4a44'));
+  for (const sd of [-1, 1]) for (let f = 0; f < 2; f++) {
+    const wy = 3.4 + f * 2.9; if (wy > h - 1) continue;
+    const wp = at(sd * (w / 2 + .035), wy, srand(-1, 1));
+    block(flat, wp[0], wp[1], wp[2], .07, 1.25, .95, yaw, hex(srand() < .4 ? '#ffcc73' : '#2a3448'), srand() < .4 ? .9 : .12);
+    const sill = at(sd * (w / 2 + .07), wy - .7, 0);
+    block(flat, sill[0], sill[1], sill[2], .16, .1, 1.15, yaw, hex('#d8c8a8'));
+  }
   const colour = hex(spick(AWNINGS)), cream = hex('#f3e7cc'), out = d / 2 + srand(.85, 1.2);
   for (let i = 0; i < 6; i++) {
     const l = -w / 2 + .1 + i * (w - .2) / 6, r = l + (w - .2) / 6, c = i % 2 ? cream : colour;
@@ -1925,9 +2054,11 @@ function paintGates() {
 
 function lampPost(x, z) {
   const flat = batch('white');
-  lathe(flat, x, z, [[.2, 0], [.1, .5], [.07, 4.7]], 7, hex('#2a2630'));
+  lathe(flat, x, z, [[.26, 0], [.16, .35], [.09, .8], [.07, 4.7]], 8, hex('#2a2630')); // UPDATE v14 base
   block(flat, x, 4.82, z, .5, .24, .5, 0, hex('#ffdc9a'), 1.7);
+  block(flat, x, 4.66, z, .34, .1, .34, 0, hex('#ffe9bb'), 1.2); // glowing underside
   block(flat, x, 5, z, .66, .12, .66, 0, hex('#2a2630'));
+  lathe(flat, x, z, [[.3, 5.06], [.12, 5.3], [0, 5.42]], 8, hex('#3a3442')); // cap finial
   lamps.push({ x, y: 4.8, z });
   OBSTACLES.push({ x, z, r: .18 });
 }
@@ -2005,11 +2136,20 @@ function paintCity() { // houses and blocks of greater Faisalabad, between the r
       block(flat, x, h + .18, z, w + .3, .36, d + .3, yaw, hex('#4a3a40'));
       if (srand() < .5) { const t = [x + srand(-2, 2), z + srand(-2, 2)];
         lathe(flat, t[0], t[1], [[.7, h + .3], [.7, h + 1.4], [.28, h + 1.6], [0, h + 1.6]], 8, hex(spick(['#2f4f7a', '#222026', '#35608f']))); }
-      for (let k = 0; k < 4; k++) if (srand() < .55) { // lit windows facing the nearest road side
+      // UPDATE v14: framed windows, some dark glass, little balconies and AC boxes
+      for (let k = 0; k < 7; k++) if (srand() < .62) {
         const lx = srand(-w / 3, w / 3), y = srand(2, h - 1.2), sd = srand() < .5 ? 1 : -1;
         const wx = x + ax * lx + bx * sd * (d / 2 + .04), wz = z + az * lx + bz * sd * (d / 2 + .04);
-        block(flat, wx, y, wz, .85, 1.15, .08, yaw, hex('#ffcc73'), 1.05);
+        const litW = srand() < .55;
+        block(flat, wx, y, wz, 1.0, 1.3, .07, yaw, hex('#e6dbc2'));
+        block(flat, wx + bx * sd * .03, y, wz + bz * sd * .03, .85, 1.15, .08, yaw, hex(litW ? '#ffcc73' : '#2c3850'), litW ? 1.05 : .18);
+        if (srand() < .3) { const bxp = x + ax * lx + bx * sd * (d / 2 + .34), bzp = z + az * lx + bz * sd * (d / 2 + .34);
+          block(flat, bxp, y - .72, bzp, 1.5, .1, .68, yaw, hex('#8a7460'));
+          block(flat, bxp + bx * sd * .3, y - .35, bzp + bz * sd * .3, 1.5, .07, .06, yaw, hex('#332a30')); }
+        else if (srand() < .35) { const axp = x + ax * (lx + .8) + bx * sd * (d / 2 + .18), azp = z + az * (lx + .8) + bz * sd * (d / 2 + .18);
+          block(flat, axp, y - .85, azp, .72, .5, .34, yaw, hex('#c4c8ce')); }
       }
+      block(flat, x, .3, z, w + .12, .6, d + .12, yaw, hex('#54423c')); // UPDATE v14 plinth
     }
   }
   // ring-road lamps
@@ -3918,6 +4058,10 @@ function drawEndlessCity(t) {
       root(AUX, bx, 0, bz, 0);
       put('box', AUX, 0, b.h / 2, 0, b.hx * 2, b.h, b.hz * 2, col);
       put('box', AUX, 0, b.h + .18, 0, b.hx * 2 + .4, .36, b.hz * 2 + .4, CITY_ROOF);
+      if (dp < 170) { // UPDATE v14: cornice + plinth on endless-city blocks
+        put('box', AUX, 0, b.h - .25, 0, b.hx * 2 + .28, .3, b.hz * 2 + .28, CITY_ROOF);
+        put('box', AUX, 0, .35, 0, b.hx * 2 + .16, .7, b.hz * 2 + .16, CITY_ROOF);
+      }
       if (hash2(b.li + 7, b.lj) < .55) // rooftop water tank
         put('drum', AUX, (hash2(b.li, b.lj + 3) - .5) * 8, b.h + 1, (hash2(b.li + 5, b.lj) - .5) * 8, 1.5, 1.5, 1.5, CITY_TANK);
       if (dp < 155) { // window strips on the two faces towards the camera
@@ -3925,10 +4069,18 @@ function drawEndlessCity(t) {
         for (let f = 1; f <= floors; f++) {
           const y = f * 3.1 - .6, lit = hash2(b.li + f * 17, b.lj) < .55;
           const wc = lit ? CITY_WIN : CITY_WIN_D, we = lit ? .95 : .08;
-          if (px >= bx) put('box', AUX, b.hx + .04, y, 0, .08, 1.25, b.hz * 1.55, wc, we);
-          else put('box', AUX, -b.hx - .04, y, 0, .08, 1.25, b.hz * 1.55, wc, we);
-          if (pz >= bz) put('box', AUX, 0, y, b.hz + .04, b.hx * 1.55, 1.25, .08, wc, we);
-          else put('box', AUX, 0, y, -b.hz - .04, b.hx * 1.55, 1.25, .08, wc, we);
+          // UPDATE v14: separate windows with mullions when close, strips when far
+          const seg = dp < 95 ? 4 : 1;
+          for (let q = 0; q < seg; q++) {
+            const off = seg === 1 ? 0 : (q / (seg - 1) - .5) * 1.24;
+            const wl = hash2(b.li + f * 17 + q * 7, b.lj) < .55;
+            const c2 = seg === 1 ? wc : (wl ? CITY_WIN : CITY_WIN_D), e2 = seg === 1 ? we : (wl ? .95 : .14);
+            const lenZ = seg === 1 ? b.hz * 1.55 : b.hz * .34, lenX = seg === 1 ? b.hx * 1.55 : b.hx * .34;
+            if (px >= bx) put('box', AUX, b.hx + .04, y, off * b.hz, .08, 1.25, lenZ, c2, e2);
+            else put('box', AUX, -b.hx - .04, y, off * b.hz, .08, 1.25, lenZ, c2, e2);
+            if (pz >= bz) put('box', AUX, off * b.hx, y, b.hz + .04, lenX, 1.25, .08, c2, e2);
+            else put('box', AUX, off * b.hx, y, -b.hz - .04, lenX, 1.25, .08, c2, e2);
+          }
         }
         // ground-floor shopfront + awning facing the nearest road
         const shop = CITY_SHOP[Math.floor(hash2(b.li + 31, b.lj) * CITY_SHOP.length) % CITY_SHOP.length];
@@ -4802,7 +4954,14 @@ function glow(x, y, z, size, r, g, b, a = 0) {
   const h = size / 2;
   spriteQuad(x, y, z, camR[0] * h, 0, camR[2] * h, camU[0] * h, camU[1] * h, camU[2] * h, r, g, b, a);
 }
-const shadow = (x, z, size, a) => spriteQuad(x, .07, z, size / 2, 0, 0, 0, 0, size / 2, 0, 0, 0, a);
+// UPDATE v14: shadows stretch away from the sun and soften at night
+let shadowSun = [.6, .8, -.35], shadowDay = 1;
+const shadow = (x, z, size, a) => {
+  const sx = -shadowSun[0], sz = -shadowSun[2], sl = Math.hypot(sx, sz) || 1;
+  const ux = sx / sl, uz = sz / sl, stretch = size * (.42 + .55 * shadowDay * clamp(1.15 - shadowSun[1], .25, 1));
+  spriteQuad(x + ux * stretch * .42, .07, z + uz * stretch * .42,
+    ux * stretch, 0, uz * stretch, -uz * size * .40, 0, ux * size * .40, 0, 0, 0, a * (.45 + .55 * shadowDay));
+};
 function beam(p, q, width, r, g, b) {
   const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2];
   const mx = p[0] + dx / 2, my = p[1] + dy / 2, mz = p[2] + dz / 2;
@@ -4825,9 +4984,9 @@ function sky() {
   horizon[0] += warm; horizon[1] += warm * .35; horizon[2] -= warm * .3;
   return {
     dawn: d,
-    ambient: mix3([.31, .35, .53], [.64, .68, .74], d), sun: mix3([.2, .24, .38], [1.05, .96, .82], d),
+    ambient: mix3([.31, .35, .53], [.58, .63, .72], d), sun: mix3([.2, .24, .38], [1.22, 1.08, .88], d), // UPDATE v14: stronger sunlight, deeper shade
     sunDir: unit([Math.cos((clockHours() - 6) / 12 * Math.PI) * .85, Math.max(.14, Math.sin((clockHours() - 6) / 12 * Math.PI)), -.35]), fog: mix3([.08, .1, .2], [.55, .68, .85], d),
-    top: mix3([.028, .038, .1], [.18, .44, .86], d), horizon,
+    top: mix3([.028, .038, .1], [.10, .36, .82], d), horizon,
     lamps: lerp(1.35, .12, d), density: lerp(.0026, .0015, d)
   };
 }
@@ -4840,6 +4999,11 @@ function litUniforms(prog, e, flash) {
   gl.uniform3fv(u.uAmbient, e.ambient); gl.uniform3fv(u.uSun, e.sun); gl.uniform3fv(u.uSunDir, e.sunDir); gl.uniform3fv(u.uFog, e.fog);
   gl.uniform4fv(u.uFlash, flash);
   gl.uniform1f(u.uFogDensity, e.density); gl.uniform1f(u.uLamps, e.lamps);
+  // UPDATE v14: sky reflection colour, day factor, screen size, default rim
+  if (u.uSkyCol) gl.uniform3fv(u.uSkyCol, e.horizon);
+  if (u.uDay) gl.uniform1f(u.uDay, e.dawn);
+  if (u.uRes) gl.uniform2f(u.uRes, view.width, view.height);
+  if (u.uRim) gl.uniform1f(u.uRim, .45);
 }
 // worth drawing: in front of the camera and not lost in the fog
 function seen(x, z, max = 265) {
@@ -4860,6 +5024,7 @@ function render(dt, t) {
   camR[0] = Vm[0]; camR[1] = Vm[4]; camR[2] = Vm[8];
   camU[0] = Vm[1]; camU[1] = Vm[5]; camU[2] = Vm[9];
   const e = sky(), th = Math.tan(fovy / 2);
+  shadowSun = e.sunDir; shadowDay = e.dawn; // UPDATE v14
   gl.viewport(0, 0, view.width, view.height);
   gl.clear(gl.DEPTH_BUFFER_BIT);
 
@@ -4871,6 +5036,7 @@ function render(dt, t) {
   gl.uniform3f(skyProg.u.uU, camU[0] * th, camU[1] * th, camU[2] * th);
   gl.uniform3fv(skyProg.u.uTop, e.top); gl.uniform3fv(skyProg.u.uHorizon, e.horizon); gl.uniform3fv(skyProg.u.uMoon, MOON);
   gl.uniform1f(skyProg.u.uStars, 1 - e.dawn); gl.uniform1f(skyProg.u.uDawn, e.dawn);
+  if (skyProg.u.uSunDir) gl.uniform3fv(skyProg.u.uSunDir, e.sunDir); // UPDATE v14
   attribs(1);
   gl.bindBuffer(gl.ARRAY_BUFFER, skyBuf); pointer(0, 2, 2, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
