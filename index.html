@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 <title>FSD City</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#090d1c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FSD City">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>
 /* Layout: full-screen 3D view; battle-game HUD at the edges; truck-art framed menu cards. */
 :root{
@@ -6068,6 +6076,13 @@ function boot() {
 }
 setTimeout(boot, 30); // let the loading line paint first
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
